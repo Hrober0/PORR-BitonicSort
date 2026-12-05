@@ -11,7 +11,7 @@ Zapisuje:
   results/plots/<wersja>_speedup.png wykresy S(p) i E(p), osobna krzywa dla każdego n
 Na standardowe wyjście wypisuje tabelę w Markdown (do wklejenia do raportu).
 
-Użycie: python3 scripts/plot.py [katalog_wynikow]
+Użycie: python3 tools/plot.py [katalog_wynikow]
 Wykresy wymagają matplotlib (sudo apt install python3-matplotlib); bez niego powstaje tylko tabela.
 """
 

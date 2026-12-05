@@ -1,30 +1,38 @@
 # Bitonic sort
 
-Sortowanie bitoniczne w C11: wersja sekwencyjna i równoległa na procesach. Wspólny kod jest w `common/`, wersja sekwencyjna w `seq/`, wersja na procesach w `proc/`. Długość tablicy to zawsze potęga dwójki: `n = 2^log2_n`.
+Sortowanie bitoniczne w C11: wersja sekwencyjna, wersje równoległe (Etap 1) i rozproszone (Etap 2). Długość tablicy to zawsze potęga dwójki: `n = 2^log2_n`.
 
 ## Struktura
 
+Zasada: **wszystko w `src/` to rozwiązanie** (kod oddawany prowadzącemu), **wszystko w `tools/` to narzędzia pomocnicze** (pomiary, wykresy), które nie są częścią rozwiązania. Nazwa wersji jest wszędzie taka sama: katalog `src/<wersja>/` → program `bin/bitonic_<wersja>` → wyniki `results/<wersja>.csv`.
+
 ```
-common/          gen_data, sortowanie, scalanie, pomiary, CSV
-seq/             wersja sekwencyjna
-stage1/omp/      OpenMP
-proc/            procesy (fork + mmap)
-scripts/         bench.sh (seria pomiarów), plot.py (tabela i wykresy)
-stage2/cuda/     CUDA
-stage2/opencl/   OpenCL
-stage2/mpi/      MPI
-stage2/k8s/      Kubernetes
-results/         pliki CSV, summary.csv, machine.txt, plots/
+src/                 ROZWIĄZANIE
+  common/            biblioteka wspólna dla wszystkich wersji: gen_data, sortowanie, scalanie, pomiar czasu, weryfikacja, CSV
+  seq/               wersja sekwencyjna                       (Etap 1)
+  omp/               wątki – OpenMP                           (Etap 1)
+  proc/              procesy – fork() + mmap                  (Etap 1)
+  cuda/              GPGPU – CUDA                             (Etap 2)
+  k8s/               harmonogram klastra – Kubernetes         (Etap 2)
+  mpi/               przesyłanie komunikatów – MPI            (Etap 2, opcjonalnie)
+  hybrid/            MPI + OpenMP                             (Etap 2, opcjonalnie)
+tools/               NARZĘDZIA POMOCNICZE (nie są częścią rozwiązania)
+  bench.sh           seria pomiarów -> results/<wersja>.csv
+  plot.py            mediana, przyspieszenie, tabela i wykresy
+bin/                 skompilowane programy (tworzone przez make, nie w repo)
+results/             wyniki pomiarów: <wersja>.csv, summary.csv, machine.txt, plots/
+report/              raporty
+meetings/            notatki ze spotkań
 ```
 
 ## Uruchomienie
 
 ```bash
 make
-./bitonic_seq <log2_n> <p> <seed> [results.csv] [run_id]
+bin/bitonic_seq <log2_n> <p> <seed> [results.csv] [run_id]
 ```
 
-Przykład: `./bitonic_seq 20 1 1`. Wersja sekwencyjna zapisuje `p=1`. Domyślny plik wyniku to `results/seq.csv`. `status=OK` oznacza, że norma Cauchy'ego i residual są równe `0`. Czas obejmuje tylko `bitonic_sort_seq`.
+Przykład: `bin/bitonic_seq 20 1 1`. Wersja sekwencyjna zapisuje `p=1`. Domyślny plik wyniku to `results/seq.csv`. `status=OK` oznacza, że norma Cauchy'ego i residual są równe `0`. Czas obejmuje tylko `bitonic_sort_seq`.
 
 Kalibracja rozmiaru, cel około 120 s:
 
@@ -34,14 +42,14 @@ make calibrate
 
 Na maszynie testowej `n_max` to `log2_n = 27` (około 84 s). `2^28` zajmuje 165–190 s.
 
-## Wersja na procesach (`proc/`)
+## Wersja na procesach (`src/proc/`)
 
 ```bash
 make proc
-./bitonic_proc <log2_n> <p> <seed> [results.csv] [run_id]
+bin/bitonic_proc <log2_n> <p> <seed> [results.csv] [run_id]
 ```
 
-Przykład: `./bitonic_proc 24 4 1` (n = 2^24, 4 procesy). `p` musi być potęgą dwójki i nie większe niż `n`. Wynik trafia do `results/proc.csv` w tym samym formacie co `seq`.
+Przykład: `bin/bitonic_proc 24 4 1` (n = 2^24, 4 procesy). `p` musi być potęgą dwójki i nie większe niż `n`. Wynik trafia do `results/proc.csv` w tym samym formacie co `seq`.
 
 Jak to działa: tablica leży w pamięci współdzielonej (`mmap`, `MAP_SHARED`), rodzic tworzy `p-1` procesów przez `fork()` i sam pracuje jako proces 0. Każdy proces sortuje swój blok `n/p` funkcją `bitonic_sort_seq`, potem procesy wykonują `log p * (log p + 1) / 2` kroków compare-split z partnerem `rank ^ j`. Po każdym kroku jest bariera `pthread_barrier_t` dzielona między procesami (`PTHREAD_PROCESS_SHARED`). Czas obejmuje tworzenie procesów, sortowanie, scalanie i `waitpid`.
 
@@ -58,12 +66,12 @@ Pomiary rób na tej samej maszynie, bez innych obciążających programów w tle
 
 ```bash
 make
-bash scripts/bench.sh                         # seq + proc (i omp, jeśli zbudowane)
-SIZES="20 22 24" PROCS="1 2 4 8" RUNS=3 bash scripts/bench.sh
-python3 scripts/plot.py                       # tabela + wykresy
+bash tools/bench.sh                         # seq + proc (i omp, jeśli zbudowane)
+SIZES="20 22 24" PROCS="1 2 4 8" RUNS=3 bash tools/bench.sh
+python3 tools/plot.py                       # tabela + wykresy
 ```
 
-`bench.sh` dopisuje wyniki do `results/<wersja>.csv` i zapisuje opis maszyny w `results/machine.txt`. `plot.py` liczy medianę z powtórzeń, przyspieszenie `S(p) = T_seq / T_p` (za `T(n, 1)` z definicji z wykładu bierze czas wersji `seq`) i efektywność `E(p) = S(p) / p`, zapisuje `results/summary.csv`, wykresy `results/plots/<wersja>_speedup.png` i wypisuje tabelę w Markdown. Przed nową serią usuń stare pliki `results/*.csv`, bo wiersze są dopisywane.
+`tools/bench.sh` dopisuje wyniki do `results/<wersja>.csv` i zapisuje opis maszyny w `results/machine.txt`. `tools/plot.py` liczy medianę z powtórzeń, przyspieszenie `S(p) = T_seq / T_p` (za `T(n, 1)` z definicji z wykładu bierze czas wersji `seq`) i efektywność `E(p) = S(p) / p`, zapisuje `results/summary.csv`, wykresy `results/plots/<wersja>_speedup.png` i wypisuje tabelę w Markdown. Przed nową serią usuń stare pliki `results/*.csv`, bo wiersze są dopisywane.
 
 ## Wyniki: wersja na procesach (WSL)
 
@@ -72,9 +80,9 @@ Maszyna: AMD Ryzen 5 5600H (6 rdzeni, 12 wątków), WSL2 Ubuntu 22.04, 6 GB RAM 
 Uruchomione polecenia:
 
 ```bash
-SIZES="20 22 24 26" PROCS="1 2 4 8 16" RUNS=5 bash scripts/bench.sh
-SIZES="27"          PROCS="1 2 4 8 16" RUNS=3 bash scripts/bench.sh
-python3 scripts/plot.py
+SIZES="20 22 24 26" PROCS="1 2 4 8 16" RUNS=5 bash tools/bench.sh
+SIZES="27"          PROCS="1 2 4 8 16" RUNS=3 bash tools/bench.sh
+python3 tools/plot.py
 ```
 
 Mediana czasu [s] i przyspieszenie `S(p) = T_seq / T_p`:
@@ -100,4 +108,4 @@ Uwaga: jeśli któryś proces zginie w trakcie (np. `kill -9` na jednym dziecku)
 
 ## Kolejne kroki
 
-Wersje równoległe i rozproszone korzystają z `common/`: blok sortuje `bitonic_sort_seq`, a krok compare-split scala dwa posortowane bloki i zostawia mniejszą albo większą połowę (`bitonic_merge_seq` się do tego nie nadaje, bo wymaga ciągu bitonicznego; przykład: `merge_split` w `proc/bitonic_proc.c`), dane pochodzą z `gen_data` (ten sam seed daje tę samą tablicę), a czas, sprawdzenie wyniku i zapis CSV biorą się z gotowych funkcji. OpenMP i procesy różnią się tylko uruchomieniem workerów i synchronizacją.
+Wersje równoległe i rozproszone korzystają z `src/common/`: blok sortuje `bitonic_sort_seq`, a krok compare-split scala dwa posortowane bloki i zostawia mniejszą albo większą połowę (`bitonic_merge_seq` się do tego nie nadaje, bo wymaga ciągu bitonicznego; przykład: `merge_split` w `src/proc/bitonic_proc.c`), dane pochodzą z `gen_data` (ten sam seed daje tę samą tablicę), a czas, sprawdzenie wyniku i zapis CSV biorą się z gotowych funkcji. OpenMP i procesy różnią się tylko uruchomieniem workerów i synchronizacją.

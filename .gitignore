@@ -4,8 +4,6 @@
 *.so
 *.out
 *.exe
-bitonic_seq
-bitonic_omp
-bitonic_proc
+bin/
 
 results/*.csv

@@ -83,6 +83,41 @@ void bitonic_merge_seq(double *a, long n, bitonic_dir_t dir)
     }
 }
 
+/*
+ * Compare-split dwóch posortowanych rosnąco bloków po m elementów.
+ * half = BITONIC_KEEP_LOW:  do out trafia m najmniejszych elementów z mine i other,
+ * half = BITONIC_KEEP_HIGH: m największych. Wynik w out jest posortowany rosnąco.
+ */
+void bitonic_merge_split(const double *mine, const double *other, double *out,
+                         long m, bitonic_half_t half)
+{
+    long i;
+    long j;
+    long k;
+
+    if (half == BITONIC_KEEP_LOW) {
+        i = 0;
+        j = 0;
+        for (k = 0; k < m; k++) {
+            if (mine[i] <= other[j]) {
+                out[k] = mine[i++];
+            } else {
+                out[k] = other[j++];
+            }
+        }
+    } else {
+        i = m - 1;
+        j = m - 1;
+        for (k = m - 1; k >= 0; k--) {
+            if (mine[i] >= other[j]) {
+                out[k] = mine[i--];
+            } else {
+                out[k] = other[j--];
+            }
+        }
+    }
+}
+
 /* Czas monotoniczny w sekundach. */
 double timer_now(void)
 {

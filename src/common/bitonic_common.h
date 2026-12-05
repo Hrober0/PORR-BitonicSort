@@ -65,6 +65,14 @@ void bitonic_sort_seq(double *a, long n);
 /* Scalanie bitoniczne ciągu bitonicznego w kierunku dir. */
 void bitonic_merge_seq(double *a, long n, bitonic_dir_t dir);
 
+/*
+ * Compare-split dwóch posortowanych rosnąco bloków po m elementów
+ * (używane przez wszystkie wersje równoległe). Wynik w out (rosnąco):
+ * m najmniejszych (BITONIC_KEEP_LOW) albo m największych (BITONIC_KEEP_HIGH).
+ */
+void bitonic_merge_split(const double *mine, const double *other, double *out,
+                         long m, bitonic_half_t half);
+
 /* Czas monotoniczny w sekundach. */
 double timer_now(void);
 

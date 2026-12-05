@@ -85,8 +85,8 @@ int bitonic_parse_args(int argc, char **argv, const char *version,
     if (kind == BITONIC_PARALLEL) {
         if (p_arg < 1 || p_arg > BITONIC_P_MAX ||
             (p_arg & (p_arg - 1)) != 0 || (long)p_arg > args->n) {
-            fprintf(stderr, "error: p must be a power of two in 1..min(n, %d)\n",
-                    BITONIC_P_MAX);
+            long max_p = (args->n < BITONIC_P_MAX) ? args->n : BITONIC_P_MAX;
+            fprintf(stderr, "error: p=%d must be a power of two in 1..%ld\n", p_arg, max_p);
             usage(argv[0], version, kind);
             return -1;
         }

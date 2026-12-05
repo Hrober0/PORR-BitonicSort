@@ -14,7 +14,7 @@
 #include "verify.h"
 
 #define BITONIC_LOG2_N_MAX 31
-#define BITONIC_P_MAX      1024
+#define BITONIC_P_MAX      32
 
 /* Rodzaj wersji: jak traktować argument p. */
 typedef enum {

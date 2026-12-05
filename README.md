@@ -46,6 +46,15 @@ make calibrate
 
 Na maszynie testowej `n_max` to `log2_n = 27` (około 84 s). `2^28` zajmuje 165–190 s.
 
+## Wersja na wątkach (`src/omp/`)
+
+```bash
+make omp
+bin/bitonic_omp <log2_n> <p> <seed> [results.csv] [run_id]
+```
+
+Przykład: `bin/bitonic_omp 24 4 1` (n = 2^24, 4 wątki OpenMP). Ten sam schemat co wersja na procesach, tylko workerami są wątki jednego procesu: `#pragma omp parallel num_threads(p)`, rank z `omp_get_thread_num()`, synchronizacja przez `#pragma omp barrier`. Tablica to zwykły `malloc`, bo wątki dzielą pamięć procesu. Program wymusza dokładnie `p` wątków (`omp_set_dynamic(0)`); jeśli środowisko da mniej (np. `OMP_THREAD_LIMIT`), przebieg kończy się `status=FAIL`. Wynik trafia do `results/omp.csv`. Czas obejmuje start zespołu wątków, sortowanie, scalanie i zakończenie regionu równoległego.
+
 ## Wersja na procesach (`src/proc/`)
 
 ```bash
@@ -112,4 +121,4 @@ Uwaga: jeśli któryś proces zginie w trakcie (np. `kill -9` na jednym dziecku)
 
 ## Kolejne kroki
 
-Gotowy szkielet `main` dla nowych wersji jest opisany w `src/common/run.h` (`seq` i `proc` korzystają bezpośrednio z pojedynczych funkcji, np. `gen_data`, `check_cauchy`, `append_result_csv`): `bitonic_parse_args` → alokacja → `gen_data` → `bitonic_ref_init` → pomiar czasu **własnego sortowania** → `bitonic_report` (weryfikacja, wypis, CSV). W pliku nowej wersji zostaje wtedy tylko to, czym się ona różni: sposób uruchomienia workerów i synchronizacja. Wersje równoległe i rozproszone używają z `bitonic.h`: `bitonic_sort_seq` do sortowania bloku oraz `bitonic_merge_split` (z `bitonic_half` / `bitonic_dir`) do kroków compare-split (`bitonic_merge_seq` się do tego nie nadaje, bo wymaga ciągu bitonicznego).
+Gotowy szkielet `main` jest opisany w `src/common/run.h` (używa go `omp`; `seq` i `proc` korzystają bezpośrednio z pojedynczych funkcji, np. `gen_data`, `check_cauchy`, `append_result_csv`): `bitonic_parse_args` → alokacja → `gen_data` → `bitonic_ref_init` → pomiar czasu **własnego sortowania** → `bitonic_report` (weryfikacja, wypis, CSV). W pliku nowej wersji zostaje wtedy tylko to, czym się ona różni: sposób uruchomienia workerów i synchronizacja. Wersje równoległe i rozproszone używają z `bitonic.h`: `bitonic_sort_seq` do sortowania bloku oraz `bitonic_merge_split` (z `bitonic_half` / `bitonic_dir`) do kroków compare-split (`bitonic_merge_seq` się do tego nie nadaje, bo wymaga ciągu bitonicznego).

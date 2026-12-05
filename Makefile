@@ -3,7 +3,10 @@
 # Wspólna biblioteka wszystkich wersji: src/common/.
 
 CC      := gcc
-CFLAGS  := -std=c11 -O2 -Wall -Wextra -Isrc/common
+# -falign-functions=64: gorąca pętla sortowania zaczyna się w każdym programie tak samo
+# względem linii 64 B. Bez tego sam układ kodu zmieniał czas tej samej funkcji o ~13%
+# (seq 5.2 s vs omp p=1 4.5 s dla 2^24), co fałszowało przyspieszenie.
+CFLAGS  := -std=c11 -O2 -falign-functions=64 -Wall -Wextra -Isrc/common
 LDLIBS  := -lm
 
 BIN        := bin
@@ -12,11 +15,13 @@ COMMON_SRC := src/common/bitonic.c src/common/verify.c src/common/run.c
 COMMON_HDR := src/common/bitonic_common.h src/common/bitonic.h src/common/verify.h src/common/run.h
 COMMON     := $(COMMON_SRC) $(COMMON_HDR)
 
-.PHONY: all seq proc clean calibrate
+.PHONY: all seq omp proc clean calibrate
 
-all: seq proc
+all: seq omp proc
 
 seq: $(BIN)/bitonic_seq
+
+omp: $(BIN)/bitonic_omp
 
 proc: $(BIN)/bitonic_proc
 
@@ -25,6 +30,10 @@ $(BIN):
 
 $(BIN)/bitonic_seq: src/seq/bitonic_seq.c $(COMMON) | $(BIN)
 	$(CC) $(CFLAGS) -o $@ src/seq/bitonic_seq.c $(COMMON_SRC) $(LDLIBS)
+
+# Wersja na wątkach: OpenMP.
+$(BIN)/bitonic_omp: src/omp/bitonic_omp.c $(COMMON) | $(BIN)
+	$(CC) $(CFLAGS) -fopenmp -o $@ src/omp/bitonic_omp.c $(COMMON_SRC) $(LDLIBS)
 
 # Wersja procesowa: fork() + mmap + bariera pthread (PROCESS_SHARED).
 $(BIN)/bitonic_proc: src/proc/bitonic_proc.c $(COMMON) | $(BIN)

@@ -1,6 +1,6 @@
 # Bitonic sort
 
-Sekwencyjne sortowanie bitoniczne w C11. Wspólny kod jest w `common/`, program w `seq/`. Długość tablicy to zawsze potęga dwójki: `n = 2^log2_n`.
+Sortowanie bitoniczne w C11: wersja sekwencyjna i równoległa na procesach. Wspólny kod jest w `common/`, wersja sekwencyjna w `seq/`, wersja na procesach w `proc/`. Długość tablicy to zawsze potęga dwójki: `n = 2^log2_n`.
 
 ## Struktura
 
@@ -8,12 +8,13 @@ Sekwencyjne sortowanie bitoniczne w C11. Wspólny kod jest w `common/`, program 
 common/          gen_data, sortowanie, scalanie, pomiary, CSV
 seq/             wersja sekwencyjna
 stage1/omp/      OpenMP
-stage1/proc/     procesy (fork + mmap)
+proc/            procesy (fork + mmap)
+scripts/         bench.sh (seria pomiarów), plot.py (tabela i wykresy)
 stage2/cuda/     CUDA
 stage2/opencl/   OpenCL
 stage2/mpi/      MPI
 stage2/k8s/      Kubernetes
-results/         pliki CSV
+results/         pliki CSV, summary.csv, machine.txt, plots/
 ```
 
 ## Uruchomienie
@@ -33,6 +34,70 @@ make calibrate
 
 Na maszynie testowej `n_max` to `log2_n = 27` (około 84 s). `2^28` zajmuje 165–190 s.
 
+## Wersja na procesach (`proc/`)
+
+```bash
+make proc
+./bitonic_proc <log2_n> <p> <seed> [results.csv] [run_id]
+```
+
+Przykład: `./bitonic_proc 24 4 1` (n = 2^24, 4 procesy). `p` musi być potęgą dwójki i nie większe niż `n`. Wynik trafia do `results/proc.csv` w tym samym formacie co `seq`.
+
+Jak to działa: tablica leży w pamięci współdzielonej (`mmap`, `MAP_SHARED`), rodzic tworzy `p-1` procesów przez `fork()` i sam pracuje jako proces 0. Każdy proces sortuje swój blok `n/p` funkcją `bitonic_sort_seq`, potem procesy wykonują `log p * (log p + 1) / 2` kroków compare-split z partnerem `rank ^ j`. Po każdym kroku jest bariera `pthread_barrier_t` dzielona między procesami (`PTHREAD_PROCESS_SHARED`). Czas obejmuje tworzenie procesów, sortowanie, scalanie i `waitpid`.
+
+## Pomiary i wykresy
+
+Wymagany Linux albo WSL (w zwykłym Windowsie nie ma `fork` ani `mmap`). Jednorazowo w WSL:
+
+```bash
+sudo apt install build-essential python3-matplotlib
+cd /mnt/c/<ścieżka do repo>/PORR-BitonicSort
+```
+
+Pomiary rób na tej samej maszynie, bez innych obciążających programów w tle. Liczba wątków procesora (`nproc`) mówi, do jakiego `p` warto testować.
+
+```bash
+make
+bash scripts/bench.sh                         # seq + proc (i omp, jeśli zbudowane)
+SIZES="20 22 24" PROCS="1 2 4 8" RUNS=3 bash scripts/bench.sh
+python3 scripts/plot.py                       # tabela + wykresy
+```
+
+`bench.sh` dopisuje wyniki do `results/<wersja>.csv` i zapisuje opis maszyny w `results/machine.txt`. `plot.py` liczy medianę z powtórzeń, przyspieszenie `S(p) = T_seq / T_p` (za `T(n, 1)` z definicji z wykładu bierze czas wersji `seq`) i efektywność `E(p) = S(p) / p`, zapisuje `results/summary.csv`, wykresy `results/plots/<wersja>_speedup.png` i wypisuje tabelę w Markdown. Przed nową serią usuń stare pliki `results/*.csv`, bo wiersze są dopisywane.
+
+## Wyniki: wersja na procesach (WSL)
+
+Maszyna: AMD Ryzen 5 5600H (6 rdzeni, 12 wątków), WSL2 Ubuntu 22.04, 6 GB RAM dla WSL, gcc 11.3, `-O2`. Seed 1, 5 powtórzeń (3 dla `2^27`), w tabeli mediana. Wszystkie 138 przebiegów (120 + 18) dało `status=OK`. Surowe dane, opis maszyny, logi i wykres: `results/wsl/` (`proc.csv`, `seq.csv`, `summary.csv`, `machine.txt`, `bench1.log`, `bench2.log`, `plots/proc_speedup.png`).
+
+Uruchomione polecenia:
+
+```bash
+SIZES="20 22 24 26" PROCS="1 2 4 8 16" RUNS=5 bash scripts/bench.sh
+SIZES="27"          PROCS="1 2 4 8 16" RUNS=3 bash scripts/bench.sh
+python3 scripts/plot.py
+```
+
+Mediana czasu [s] i przyspieszenie `S(p) = T_seq / T_p`:
+
+| n | seq | p=1 | p=2 | p=4 | p=8 | p=16 |
+|---|---|---|---|---|---|---|
+| 2^20 | 0.513 | 0.513 (1.00) | 0.239 (2.14) | 0.138 (3.71) | 0.081 (6.35) | 0.092 (5.55) |
+| 2^22 | 2.416 | 2.552 (0.95) | 1.327 (1.82) | 0.783 (3.09) | 0.609 (3.97) | 0.455 (5.31) |
+| 2^24 | 10.877 | 10.827 (1.00) | 5.768 (1.89) | 3.790 (2.87) | 3.443 (3.16) | 3.013 (3.61) |
+| 2^26 | 50.901 | 49.968 (1.02) | 26.639 (1.91) | 16.556 (3.07) | 14.713 (3.46) | 14.397 (3.54) |
+| 2^27 | 110.777 | 109.047 (1.02) | 58.732 (1.89) | 36.681 (3.02) | 36.819 (3.01) | 34.798 (3.18) |
+
+Jak czytać wyniki:
+
+- `p=1` ma ten sam czas co `seq`, więc `fork`, `mmap` i bariery praktycznie nic nie kosztują, a porównanie jest uczciwe.
+- Dla `p=2` przyspieszenie wynosi prawie 2 przy każdym `n`, a dla `p=4` około 3–3.7. Zrównoleglenie wyraźnie skraca czas: przy `2^27` z 111 s do około 35–37 s.
+- Dla `n = 2^20` (8 MB) dane mieszczą się w pamięci podręcznej L3 procesora (16 MB), więc przyspieszenie rośnie do 6.35 przy `p=8`. Dla dużych `n` (od 128 MB wzwyż) zatrzymuje się na około 3–3.5. Sortowanie bitoniczne wykonuje około `log²n / 2` przejść po całej tablicy, a przy dużej tablicy procesy ograniczają się wzajemnie, bo dzielą przepustowość pamięci RAM.
+- Procesor ma 6 fizycznych rdzeni. `p=8` i `p=16` korzystają z hyper-threadingu albo mają więcej procesów niż wątków sprzętowych, dlatego zysk jest już mały, a efektywność `E(p)` spada.
+- Rozrzut czasów w WSL na laptopie jest większy niż na maszynie bez obciążenia (dla `2^27` min–max różni się nawet o 20–25%, pełne zakresy w `summary.csv`), dlatego w tabeli jest mediana. Różnica między `p=4` a `p=8` przy `2^27` mieści się w tym rozrzucie.
+- `S > p` dla `n = 2^20, p = 2` (2.14) nie jest błędem. Każdy proces sortuje blok `n/p`, czyli wykonuje `log²(n/p)/2` zamiast `log²n/2` przejść, a mniejszy blok lepiej mieści się w cache.
+
+Uwaga: jeśli któryś proces zginie w trakcie (np. `kill -9` na jednym dziecku), pozostałe czekają na barierze w nieskończoność. Ctrl+C w terminalu kończy wszystkie procesy naraz, bo należą do tej samej grupy. Przy normalnym działaniu, w tym przy błędzie `malloc` albo `fork`, program kończy się poprawnie: `fork` zabija już utworzone dzieci, a błąd `malloc` jest zgłaszany wszystkim przed pierwszą barierą.
+
 ## Kolejne kroki
 
-Wersje równoległe i rozproszone korzystają z `common/`: blok sortuje `bitonic_sort_seq`, scalenie robi `bitonic_merge_seq`, dane pochodzą z `gen_data` (ten sam seed daje tę samą tablicę), a czas, sprawdzenie wyniku i zapis CSV biorą się z gotowych funkcji. OpenMP i procesy różnią się tylko uruchomieniem workerów i synchronizacją.
+Wersje równoległe i rozproszone korzystają z `common/`: blok sortuje `bitonic_sort_seq`, a krok compare-split scala dwa posortowane bloki i zostawia mniejszą albo większą połowę (`bitonic_merge_seq` się do tego nie nadaje, bo wymaga ciągu bitonicznego; przykład: `merge_split` w `proc/bitonic_proc.c`), dane pochodzą z `gen_data` (ten sam seed daje tę samą tablicę), a czas, sprawdzenie wyniku i zapis CSV biorą się z gotowych funkcji. OpenMP i procesy różnią się tylko uruchomieniem workerów i synchronizacją.

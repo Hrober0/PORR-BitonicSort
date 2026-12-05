@@ -1,0 +1,58 @@
+pomijam omp (brak ./bitonic_omp)
+uwaga: results/seq.csv już istnieje - nowe wiersze zostaną dopisane (plot.py policzy medianę ze wszystkich; usuń stare pliki dla czystej serii)
+uwaga: results/proc.csv już istnieje - nowe wiersze zostaną dopisane (plot.py policzy medianę ze wszystkich; usuń stare pliki dla czystej serii)
+== n=2^27 run=1: seq
+bitonic_seq: sorting n=134217728 (p=1, seed=1, run=1)
+time_s=104.601749 status=OK 
+== n=2^27 run=1: proc p=1
+bitonic_proc: sorting n=134217728 (p=1, seed=1, run=1)
+time_s=102.654813 status=OK 
+== n=2^27 run=1: proc p=2
+bitonic_proc: sorting n=134217728 (p=2, seed=1, run=1)
+time_s=54.056653 status=OK 
+== n=2^27 run=1: proc p=4
+bitonic_proc: sorting n=134217728 (p=4, seed=1, run=1)
+time_s=33.693675 status=OK 
+== n=2^27 run=1: proc p=8
+bitonic_proc: sorting n=134217728 (p=8, seed=1, run=1)
+time_s=29.878596 status=OK 
+== n=2^27 run=1: proc p=16
+bitonic_proc: sorting n=134217728 (p=16, seed=1, run=1)
+time_s=28.483092 status=OK 
+== n=2^27 run=2: seq
+bitonic_seq: sorting n=134217728 (p=1, seed=1, run=2)
+time_s=110.777426 status=OK 
+== n=2^27 run=2: proc p=1
+bitonic_proc: sorting n=134217728 (p=1, seed=1, run=2)
+time_s=109.047495 status=OK 
+== n=2^27 run=2: proc p=2
+bitonic_proc: sorting n=134217728 (p=2, seed=1, run=2)
+time_s=58.731629 status=OK 
+== n=2^27 run=2: proc p=4
+bitonic_proc: sorting n=134217728 (p=4, seed=1, run=2)
+time_s=36.681214 status=OK 
+== n=2^27 run=2: proc p=8
+bitonic_proc: sorting n=134217728 (p=8, seed=1, run=2)
+time_s=36.818773 status=OK 
+== n=2^27 run=2: proc p=16
+bitonic_proc: sorting n=134217728 (p=16, seed=1, run=2)
+time_s=36.148597 status=OK 
+== n=2^27 run=3: seq
+bitonic_seq: sorting n=134217728 (p=1, seed=1, run=3)
+time_s=115.651996 status=OK 
+== n=2^27 run=3: proc p=1
+bitonic_proc: sorting n=134217728 (p=1, seed=1, run=3)
+time_s=116.478753 status=OK 
+== n=2^27 run=3: proc p=2
+bitonic_proc: sorting n=134217728 (p=2, seed=1, run=3)
+time_s=62.562521 status=OK 
+== n=2^27 run=3: proc p=4
+bitonic_proc: sorting n=134217728 (p=4, seed=1, run=3)
+time_s=43.961820 status=OK 
+== n=2^27 run=3: proc p=8
+bitonic_proc: sorting n=134217728 (p=8, seed=1, run=3)
+time_s=37.902103 status=OK 
+== n=2^27 run=3: proc p=16
+bitonic_proc: sorting n=134217728 (p=16, seed=1, run=3)
+time_s=34.797595 status=OK 
+koniec, nieudanych przebiegów: 0

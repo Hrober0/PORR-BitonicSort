@@ -1,4 +1,4 @@
-# Sekwencyjne sortowanie bitoniczne.
+# Sortowanie bitoniczne: wersja sekwencyjna (seq) i na procesach (proc).
 
 CC      := gcc
 CFLAGS  := -std=c11 -O2 -Wall -Wextra -Icommon
@@ -7,17 +7,23 @@ LDLIBS  := -lm
 COMMON_SRC := common/bitonic_common.c
 COMMON_HDR := common/bitonic_common.h
 
-.PHONY: all seq clean calibrate
+.PHONY: all seq proc clean calibrate
 
-all: seq
+all: seq proc
 
 seq: bitonic_seq
+
+proc: bitonic_proc
 
 bitonic_seq: seq/bitonic_seq.c $(COMMON_SRC) $(COMMON_HDR)
 	$(CC) $(CFLAGS) -o $@ seq/bitonic_seq.c $(COMMON_SRC) $(LDLIBS)
 
+# Wersja procesowa: fork() + mmap + bariera pthread (PROCESS_SHARED).
+bitonic_proc: proc/bitonic_proc.c $(COMMON_SRC) $(COMMON_HDR)
+	$(CC) $(CFLAGS) -pthread -o $@ proc/bitonic_proc.c $(COMMON_SRC) $(LDLIBS)
+
 clean:
-	rm -f bitonic_seq
+	rm -f bitonic_seq bitonic_proc
 
 # Kalibracja log2_n od 20 do 28. Cel: około 120 s.
 calibrate: bitonic_seq

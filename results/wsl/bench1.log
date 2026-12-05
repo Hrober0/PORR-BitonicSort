@@ -1,0 +1,362 @@
+pomijam omp (brak ./bitonic_omp)
+== n=2^20 run=1: seq
+bitonic_seq: sorting n=1048576 (p=1, seed=1, run=1)
+time_s=0.517353 status=OK 
+== n=2^20 run=1: proc p=1
+bitonic_proc: sorting n=1048576 (p=1, seed=1, run=1)
+time_s=0.512884 status=OK 
+== n=2^20 run=1: proc p=2
+bitonic_proc: sorting n=1048576 (p=2, seed=1, run=1)
+time_s=0.236276 status=OK 
+== n=2^20 run=1: proc p=4
+bitonic_proc: sorting n=1048576 (p=4, seed=1, run=1)
+time_s=0.146619 status=OK 
+== n=2^20 run=1: proc p=8
+bitonic_proc: sorting n=1048576 (p=8, seed=1, run=1)
+time_s=0.083056 status=OK 
+== n=2^20 run=1: proc p=16
+bitonic_proc: sorting n=1048576 (p=16, seed=1, run=1)
+time_s=0.101861 status=OK 
+== n=2^20 run=2: seq
+bitonic_seq: sorting n=1048576 (p=1, seed=1, run=2)
+time_s=0.498002 status=OK 
+== n=2^20 run=2: proc p=1
+bitonic_proc: sorting n=1048576 (p=1, seed=1, run=2)
+time_s=0.494137 status=OK 
+== n=2^20 run=2: proc p=2
+bitonic_proc: sorting n=1048576 (p=2, seed=1, run=2)
+time_s=0.266962 status=OK 
+== n=2^20 run=2: proc p=4
+bitonic_proc: sorting n=1048576 (p=4, seed=1, run=2)
+time_s=0.138253 status=OK 
+== n=2^20 run=2: proc p=8
+bitonic_proc: sorting n=1048576 (p=8, seed=1, run=2)
+time_s=0.080790 status=OK 
+== n=2^20 run=2: proc p=16
+bitonic_proc: sorting n=1048576 (p=16, seed=1, run=2)
+time_s=0.081196 status=OK 
+== n=2^20 run=3: seq
+bitonic_seq: sorting n=1048576 (p=1, seed=1, run=3)
+time_s=0.497735 status=OK 
+== n=2^20 run=3: proc p=1
+bitonic_proc: sorting n=1048576 (p=1, seed=1, run=3)
+time_s=0.530973 status=OK 
+== n=2^20 run=3: proc p=2
+bitonic_proc: sorting n=1048576 (p=2, seed=1, run=3)
+time_s=0.238712 status=OK 
+== n=2^20 run=3: proc p=4
+bitonic_proc: sorting n=1048576 (p=4, seed=1, run=3)
+time_s=0.121918 status=OK 
+== n=2^20 run=3: proc p=8
+bitonic_proc: sorting n=1048576 (p=8, seed=1, run=3)
+time_s=0.084276 status=OK 
+== n=2^20 run=3: proc p=16
+bitonic_proc: sorting n=1048576 (p=16, seed=1, run=3)
+time_s=0.093050 status=OK 
+== n=2^20 run=4: seq
+bitonic_seq: sorting n=1048576 (p=1, seed=1, run=4)
+time_s=0.577353 status=OK 
+== n=2^20 run=4: proc p=1
+bitonic_proc: sorting n=1048576 (p=1, seed=1, run=4)
+time_s=0.559555 status=OK 
+== n=2^20 run=4: proc p=2
+bitonic_proc: sorting n=1048576 (p=2, seed=1, run=4)
+time_s=0.239391 status=OK 
+== n=2^20 run=4: proc p=4
+bitonic_proc: sorting n=1048576 (p=4, seed=1, run=4)
+time_s=0.138835 status=OK 
+== n=2^20 run=4: proc p=8
+bitonic_proc: sorting n=1048576 (p=8, seed=1, run=4)
+time_s=0.079806 status=OK 
+== n=2^20 run=4: proc p=16
+bitonic_proc: sorting n=1048576 (p=16, seed=1, run=4)
+time_s=0.092493 status=OK 
+== n=2^20 run=5: seq
+bitonic_seq: sorting n=1048576 (p=1, seed=1, run=5)
+time_s=0.513029 status=OK 
+== n=2^20 run=5: proc p=1
+bitonic_proc: sorting n=1048576 (p=1, seed=1, run=5)
+time_s=0.490614 status=OK 
+== n=2^20 run=5: proc p=2
+bitonic_proc: sorting n=1048576 (p=2, seed=1, run=5)
+time_s=0.247489 status=OK 
+== n=2^20 run=5: proc p=4
+bitonic_proc: sorting n=1048576 (p=4, seed=1, run=5)
+time_s=0.133973 status=OK 
+== n=2^20 run=5: proc p=8
+bitonic_proc: sorting n=1048576 (p=8, seed=1, run=5)
+time_s=0.078741 status=OK 
+== n=2^20 run=5: proc p=16
+bitonic_proc: sorting n=1048576 (p=16, seed=1, run=5)
+time_s=0.084416 status=OK 
+== n=2^22 run=1: seq
+bitonic_seq: sorting n=4194304 (p=1, seed=1, run=1)
+time_s=2.556437 status=OK 
+== n=2^22 run=1: proc p=1
+bitonic_proc: sorting n=4194304 (p=1, seed=1, run=1)
+time_s=2.514503 status=OK 
+== n=2^22 run=1: proc p=2
+bitonic_proc: sorting n=4194304 (p=2, seed=1, run=1)
+time_s=1.448994 status=OK 
+== n=2^22 run=1: proc p=4
+bitonic_proc: sorting n=4194304 (p=4, seed=1, run=1)
+time_s=0.884232 status=OK 
+== n=2^22 run=1: proc p=8
+bitonic_proc: sorting n=4194304 (p=8, seed=1, run=1)
+time_s=0.600199 status=OK 
+== n=2^22 run=1: proc p=16
+bitonic_proc: sorting n=4194304 (p=16, seed=1, run=1)
+time_s=0.449109 status=OK 
+== n=2^22 run=2: seq
+bitonic_seq: sorting n=4194304 (p=1, seed=1, run=2)
+time_s=2.553354 status=OK 
+== n=2^22 run=2: proc p=1
+bitonic_proc: sorting n=4194304 (p=1, seed=1, run=2)
+time_s=2.551856 status=OK 
+== n=2^22 run=2: proc p=2
+bitonic_proc: sorting n=4194304 (p=2, seed=1, run=2)
+time_s=1.377018 status=OK 
+== n=2^22 run=2: proc p=4
+bitonic_proc: sorting n=4194304 (p=4, seed=1, run=2)
+time_s=0.789358 status=OK 
+== n=2^22 run=2: proc p=8
+bitonic_proc: sorting n=4194304 (p=8, seed=1, run=2)
+time_s=0.609066 status=OK 
+== n=2^22 run=2: proc p=16
+bitonic_proc: sorting n=4194304 (p=16, seed=1, run=2)
+time_s=0.454641 status=OK 
+== n=2^22 run=3: seq
+bitonic_seq: sorting n=4194304 (p=1, seed=1, run=3)
+time_s=2.366469 status=OK 
+== n=2^22 run=3: proc p=1
+bitonic_proc: sorting n=4194304 (p=1, seed=1, run=3)
+time_s=2.729695 status=OK 
+== n=2^22 run=3: proc p=2
+bitonic_proc: sorting n=4194304 (p=2, seed=1, run=3)
+time_s=1.223373 status=OK 
+== n=2^22 run=3: proc p=4
+bitonic_proc: sorting n=4194304 (p=4, seed=1, run=3)
+time_s=0.669360 status=OK 
+== n=2^22 run=3: proc p=8
+bitonic_proc: sorting n=4194304 (p=8, seed=1, run=3)
+time_s=0.477012 status=OK 
+== n=2^22 run=3: proc p=16
+bitonic_proc: sorting n=4194304 (p=16, seed=1, run=3)
+time_s=0.395527 status=OK 
+== n=2^22 run=4: seq
+bitonic_seq: sorting n=4194304 (p=1, seed=1, run=4)
+time_s=1.989415 status=OK 
+== n=2^22 run=4: proc p=1
+bitonic_proc: sorting n=4194304 (p=1, seed=1, run=4)
+time_s=2.518678 status=OK 
+== n=2^22 run=4: proc p=2
+bitonic_proc: sorting n=4194304 (p=2, seed=1, run=4)
+time_s=1.300175 status=OK 
+== n=2^22 run=4: proc p=4
+bitonic_proc: sorting n=4194304 (p=4, seed=1, run=4)
+time_s=0.781256 status=OK 
+== n=2^22 run=4: proc p=8
+bitonic_proc: sorting n=4194304 (p=8, seed=1, run=4)
+time_s=0.641668 status=OK 
+== n=2^22 run=4: proc p=16
+bitonic_proc: sorting n=4194304 (p=16, seed=1, run=4)
+time_s=0.458630 status=OK 
+== n=2^22 run=5: seq
+bitonic_seq: sorting n=4194304 (p=1, seed=1, run=5)
+time_s=2.415717 status=OK 
+== n=2^22 run=5: proc p=1
+bitonic_proc: sorting n=4194304 (p=1, seed=1, run=5)
+time_s=2.591502 status=OK 
+== n=2^22 run=5: proc p=2
+bitonic_proc: sorting n=4194304 (p=2, seed=1, run=5)
+time_s=1.327101 status=OK 
+== n=2^22 run=5: proc p=4
+bitonic_proc: sorting n=4194304 (p=4, seed=1, run=5)
+time_s=0.782710 status=OK 
+== n=2^22 run=5: proc p=8
+bitonic_proc: sorting n=4194304 (p=8, seed=1, run=5)
+time_s=0.611435 status=OK 
+== n=2^22 run=5: proc p=16
+bitonic_proc: sorting n=4194304 (p=16, seed=1, run=5)
+time_s=0.491279 status=OK 
+== n=2^24 run=1: seq
+bitonic_seq: sorting n=16777216 (p=1, seed=1, run=1)
+time_s=13.413638 status=OK 
+== n=2^24 run=1: proc p=1
+bitonic_proc: sorting n=16777216 (p=1, seed=1, run=1)
+time_s=11.594414 status=OK 
+== n=2^24 run=1: proc p=2
+bitonic_proc: sorting n=16777216 (p=2, seed=1, run=1)
+time_s=5.728162 status=OK 
+== n=2^24 run=1: proc p=4
+bitonic_proc: sorting n=16777216 (p=4, seed=1, run=1)
+time_s=4.854979 status=OK 
+== n=2^24 run=1: proc p=8
+bitonic_proc: sorting n=16777216 (p=8, seed=1, run=1)
+time_s=3.919893 status=OK 
+== n=2^24 run=1: proc p=16
+bitonic_proc: sorting n=16777216 (p=16, seed=1, run=1)
+time_s=3.472246 status=OK 
+== n=2^24 run=2: seq
+bitonic_seq: sorting n=16777216 (p=1, seed=1, run=2)
+time_s=11.637991 status=OK 
+== n=2^24 run=2: proc p=1
+bitonic_proc: sorting n=16777216 (p=1, seed=1, run=2)
+time_s=11.353860 status=OK 
+== n=2^24 run=2: proc p=2
+bitonic_proc: sorting n=16777216 (p=2, seed=1, run=2)
+time_s=6.676661 status=OK 
+== n=2^24 run=2: proc p=4
+bitonic_proc: sorting n=16777216 (p=4, seed=1, run=2)
+time_s=4.588861 status=OK 
+== n=2^24 run=2: proc p=8
+bitonic_proc: sorting n=16777216 (p=8, seed=1, run=2)
+time_s=3.078599 status=OK 
+== n=2^24 run=2: proc p=16
+bitonic_proc: sorting n=16777216 (p=16, seed=1, run=2)
+time_s=3.012970 status=OK 
+== n=2^24 run=3: seq
+bitonic_seq: sorting n=16777216 (p=1, seed=1, run=3)
+time_s=10.739205 status=OK 
+== n=2^24 run=3: proc p=1
+bitonic_proc: sorting n=16777216 (p=1, seed=1, run=3)
+time_s=10.802792 status=OK 
+== n=2^24 run=3: proc p=2
+bitonic_proc: sorting n=16777216 (p=2, seed=1, run=3)
+time_s=5.767940 status=OK 
+== n=2^24 run=3: proc p=4
+bitonic_proc: sorting n=16777216 (p=4, seed=1, run=3)
+time_s=3.790286 status=OK 
+== n=2^24 run=3: proc p=8
+bitonic_proc: sorting n=16777216 (p=8, seed=1, run=3)
+time_s=3.871683 status=OK 
+== n=2^24 run=3: proc p=16
+bitonic_proc: sorting n=16777216 (p=16, seed=1, run=3)
+time_s=3.318196 status=OK 
+== n=2^24 run=4: seq
+bitonic_seq: sorting n=16777216 (p=1, seed=1, run=4)
+time_s=10.759635 status=OK 
+== n=2^24 run=4: proc p=1
+bitonic_proc: sorting n=16777216 (p=1, seed=1, run=4)
+time_s=10.826504 status=OK 
+== n=2^24 run=4: proc p=2
+bitonic_proc: sorting n=16777216 (p=2, seed=1, run=4)
+time_s=6.177831 status=OK 
+== n=2^24 run=4: proc p=4
+bitonic_proc: sorting n=16777216 (p=4, seed=1, run=4)
+time_s=3.769476 status=OK 
+== n=2^24 run=4: proc p=8
+bitonic_proc: sorting n=16777216 (p=8, seed=1, run=4)
+time_s=3.443153 status=OK 
+== n=2^24 run=4: proc p=16
+bitonic_proc: sorting n=16777216 (p=16, seed=1, run=4)
+time_s=2.967749 status=OK 
+== n=2^24 run=5: seq
+bitonic_seq: sorting n=16777216 (p=1, seed=1, run=5)
+time_s=10.876863 status=OK 
+== n=2^24 run=5: proc p=1
+bitonic_proc: sorting n=16777216 (p=1, seed=1, run=5)
+time_s=10.787866 status=OK 
+== n=2^24 run=5: proc p=2
+bitonic_proc: sorting n=16777216 (p=2, seed=1, run=5)
+time_s=5.582847 status=OK 
+== n=2^24 run=5: proc p=4
+bitonic_proc: sorting n=16777216 (p=4, seed=1, run=5)
+time_s=3.471198 status=OK 
+== n=2^24 run=5: proc p=8
+bitonic_proc: sorting n=16777216 (p=8, seed=1, run=5)
+time_s=2.730913 status=OK 
+== n=2^24 run=5: proc p=16
+bitonic_proc: sorting n=16777216 (p=16, seed=1, run=5)
+time_s=2.911902 status=OK 
+== n=2^26 run=1: seq
+bitonic_seq: sorting n=67108864 (p=1, seed=1, run=1)
+time_s=50.900744 status=OK 
+== n=2^26 run=1: proc p=1
+bitonic_proc: sorting n=67108864 (p=1, seed=1, run=1)
+time_s=49.727886 status=OK 
+== n=2^26 run=1: proc p=2
+bitonic_proc: sorting n=67108864 (p=2, seed=1, run=1)
+time_s=26.638890 status=OK 
+== n=2^26 run=1: proc p=4
+bitonic_proc: sorting n=67108864 (p=4, seed=1, run=1)
+time_s=15.835570 status=OK 
+== n=2^26 run=1: proc p=8
+bitonic_proc: sorting n=67108864 (p=8, seed=1, run=1)
+time_s=13.613154 status=OK 
+== n=2^26 run=1: proc p=16
+bitonic_proc: sorting n=67108864 (p=16, seed=1, run=1)
+time_s=14.637944 status=OK 
+== n=2^26 run=2: seq
+bitonic_seq: sorting n=67108864 (p=1, seed=1, run=2)
+time_s=51.560329 status=OK 
+== n=2^26 run=2: proc p=1
+bitonic_proc: sorting n=67108864 (p=1, seed=1, run=2)
+time_s=50.832577 status=OK 
+== n=2^26 run=2: proc p=2
+bitonic_proc: sorting n=67108864 (p=2, seed=1, run=2)
+time_s=28.355587 status=OK 
+== n=2^26 run=2: proc p=4
+bitonic_proc: sorting n=67108864 (p=4, seed=1, run=2)
+time_s=19.268702 status=OK 
+== n=2^26 run=2: proc p=8
+bitonic_proc: sorting n=67108864 (p=8, seed=1, run=2)
+time_s=16.891291 status=OK 
+== n=2^26 run=2: proc p=16
+bitonic_proc: sorting n=67108864 (p=16, seed=1, run=2)
+time_s=16.147931 status=OK 
+== n=2^26 run=3: seq
+bitonic_seq: sorting n=67108864 (p=1, seed=1, run=3)
+time_s=49.678630 status=OK 
+== n=2^26 run=3: proc p=1
+bitonic_proc: sorting n=67108864 (p=1, seed=1, run=3)
+time_s=49.968223 status=OK 
+== n=2^26 run=3: proc p=2
+bitonic_proc: sorting n=67108864 (p=2, seed=1, run=3)
+time_s=25.534300 status=OK 
+== n=2^26 run=3: proc p=4
+bitonic_proc: sorting n=67108864 (p=4, seed=1, run=3)
+time_s=16.556201 status=OK 
+== n=2^26 run=3: proc p=8
+bitonic_proc: sorting n=67108864 (p=8, seed=1, run=3)
+time_s=14.712636 status=OK 
+== n=2^26 run=3: proc p=16
+bitonic_proc: sorting n=67108864 (p=16, seed=1, run=3)
+time_s=14.151300 status=OK 
+== n=2^26 run=4: seq
+bitonic_seq: sorting n=67108864 (p=1, seed=1, run=4)
+time_s=48.556571 status=OK 
+== n=2^26 run=4: proc p=1
+bitonic_proc: sorting n=67108864 (p=1, seed=1, run=4)
+time_s=49.602559 status=OK 
+== n=2^26 run=4: proc p=2
+bitonic_proc: sorting n=67108864 (p=2, seed=1, run=4)
+time_s=26.954128 status=OK 
+== n=2^26 run=4: proc p=4
+bitonic_proc: sorting n=67108864 (p=4, seed=1, run=4)
+time_s=20.204852 status=OK 
+== n=2^26 run=4: proc p=8
+bitonic_proc: sorting n=67108864 (p=8, seed=1, run=4)
+time_s=15.793638 status=OK 
+== n=2^26 run=4: proc p=16
+bitonic_proc: sorting n=67108864 (p=16, seed=1, run=4)
+time_s=14.397065 status=OK 
+== n=2^26 run=5: seq
+bitonic_seq: sorting n=67108864 (p=1, seed=1, run=5)
+time_s=52.024531 status=OK 
+== n=2^26 run=5: proc p=1
+bitonic_proc: sorting n=67108864 (p=1, seed=1, run=5)
+time_s=51.721089 status=OK 
+== n=2^26 run=5: proc p=2
+bitonic_proc: sorting n=67108864 (p=2, seed=1, run=5)
+time_s=25.591020 status=OK 
+== n=2^26 run=5: proc p=4
+bitonic_proc: sorting n=67108864 (p=4, seed=1, run=5)
+time_s=15.656036 status=OK 
+== n=2^26 run=5: proc p=8
+bitonic_proc: sorting n=67108864 (p=8, seed=1, run=5)
+time_s=13.421801 status=OK 
+== n=2^26 run=5: proc p=16
+bitonic_proc: sorting n=67108864 (p=16, seed=1, run=5)
+time_s=13.277675 status=OK 
+koniec, nieudanych przebiegów: 0

@@ -56,15 +56,15 @@ void bitonic_sort_seq(double *a, long n)
             for (i = 0; i < n; i++) {
                 long l = i ^ j;
                 if (l > i) {
-                    compare_exchange(a, i, l, (i & k) == 0);
+                    compare_exchange(a, i, l, bitonic_dir(i, k));
                 }
             }
         }
     }
 }
 
-/* Scalanie bitoniczne w kierunku dir. */
-void bitonic_merge_seq(double *a, long n, int dir)
+/* Scalanie bitoniczne ciągu bitonicznego w kierunku dir. */
+void bitonic_merge_seq(double *a, long n, bitonic_dir_t dir)
 {
     long j;
     long i;
@@ -73,7 +73,6 @@ void bitonic_merge_seq(double *a, long n, int dir)
         return;
     }
 
-    dir = (dir != 0);
     for (j = n >> 1; j > 0; j >>= 1) {
         for (i = 0; i < n; i++) {
             long l = i ^ j;
@@ -214,7 +213,7 @@ double check_cauchy(const double *sorted, long n)
     }
 
     memcpy(work, sorted, (size_t)n * sizeof(double));
-    bitonic_merge_seq(work, n, 1);
+    bitonic_merge_seq(work, n, BITONIC_ASC);
     norm = euclidean_diff(work, sorted, n);
     free(work);
     return norm;

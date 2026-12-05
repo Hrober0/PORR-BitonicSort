@@ -69,17 +69,17 @@ static void *shared_alloc(size_t bytes)
 
 /*
  * Compare-split dwóch posortowanych rosnąco bloków po m elementów.
- * keep_low = 1: do out trafia m najmniejszych elementów z mine i other,
- * keep_low = 0: m największych. Wynik w out jest posortowany rosnąco.
+ * half = BITONIC_KEEP_LOW:  do out trafia m najmniejszych elementów z mine i other,
+ * half = BITONIC_KEEP_HIGH: m największych. Wynik w out jest posortowany rosnąco.
  */
 static void merge_split(const double *mine, const double *other, double *out,
-                        long m, int keep_low)
+                        long m, bitonic_half_t half)
 {
     long i;
     long j;
     long k;
 
-    if (keep_low) {
+    if (half == BITONIC_KEEP_LOW) {
         i = 0;
         j = 0;
         for (k = 0; k < m; k++) {
@@ -139,11 +139,10 @@ static int worker(int rank, int p, double *a, long n, shared_ctl_t *ctl)
     for (k = 2; k <= p; k <<= 1) {
         for (j = k >> 1; j > 0; j >>= 1) {
             int partner = rank ^ j;
-            int ascending = ((rank & k) == 0);
-            int keep_low = ((rank < partner) == ascending);
+            bitonic_half_t half = bitonic_half(rank, partner, bitonic_dir(rank, k));
 
             /* Czytamy blok partnera, piszemy tylko do prywatnego tmp. */
-            merge_split(my_block, a + (long)partner * m, tmp, m, keep_low);
+            merge_split(my_block, a + (long)partner * m, tmp, m, half);
             /* Partner musi skończyć czytać nasz blok, zanim go nadpiszemy. */
             pthread_barrier_wait(&ctl->barrier);
             memcpy(my_block, tmp, (size_t)m * sizeof(double));

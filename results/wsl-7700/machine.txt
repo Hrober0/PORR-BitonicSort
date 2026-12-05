@@ -1,5 +1,5 @@
-date: 2026-12-05T20:35:46Z
-sizes: 20 22 24 | procs: 1 2 4 8 16 | runs: 3 | seed: 1 | versions: seq proc omp
+date: 2026-12-05T20:50:45Z
+sizes: 20 22 24 26 | procs: 1 2 4 8 16 | runs: 5 | seed: 1 | versions: seq proc omp
 
 Architecture:                       x86_64
 CPU op-mode(s):                     32-bit, 64-bit
@@ -39,8 +39,12 @@ Vulnerability Srbds:                Not affected
 Vulnerability Tsx async abort:      Not affected
 
                total        used        free      shared  buff/cache   available
-Mem:            15Gi       777Mi        14Gi        53Mi       296Mi        14Gi
+Mem:            15Gi       793Mi        14Gi        53Mi       264Mi        14Gi
 Swap:          4.0Gi          0B       4.0Gi
 
 gcc (Ubuntu 13.3.0-6ubuntu2~24.04.1) 13.3.0
 CFLAGS  := -std=c11 -O2 -falign-functions=64 -Wall -Wextra -Isrc/common
+
+--- part 2 ---
+date: 2026-12-05T21:07:51Z
+sizes: 27 | procs: 1 2 4 8 16 | runs: 3 | seed: 1 | versions: seq proc omp

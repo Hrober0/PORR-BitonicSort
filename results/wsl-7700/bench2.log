@@ -1,0 +1,103 @@
+uwaga: results/seq.csv już istnieje - nowe wiersze zostaną dopisane (plot.py policzy medianę ze wszystkich; usuń stare pliki dla czystej serii)
+uwaga: results/proc.csv już istnieje - nowe wiersze zostaną dopisane (plot.py policzy medianę ze wszystkich; usuń stare pliki dla czystej serii)
+uwaga: results/omp.csv już istnieje - nowe wiersze zostaną dopisane (plot.py policzy medianę ze wszystkich; usuń stare pliki dla czystej serii)
+== n=2^27 run=1: seq
+bitonic_seq: sorting n=134217728 (p=1, seed=1, run=1)
+time_s=47.571999 status=OK 
+== n=2^27 run=1: proc p=1
+bitonic_proc: sorting n=134217728 (p=1, seed=1, run=1)
+time_s=47.331304 status=OK 
+== n=2^27 run=1: proc p=2
+bitonic_proc: sorting n=134217728 (p=2, seed=1, run=1)
+time_s=24.475598 status=OK 
+== n=2^27 run=1: proc p=4
+bitonic_proc: sorting n=134217728 (p=4, seed=1, run=1)
+time_s=15.600601 status=OK 
+== n=2^27 run=1: proc p=8
+bitonic_proc: sorting n=134217728 (p=8, seed=1, run=1)
+time_s=12.513506 status=OK 
+== n=2^27 run=1: proc p=16
+bitonic_proc: sorting n=134217728 (p=16, seed=1, run=1)
+time_s=11.974427 status=OK 
+== n=2^27 run=1: omp p=1
+bitonic_omp: sorting n=134217728 (p=1, seed=1, run=1)
+time_s=47.363809 status=OK 
+== n=2^27 run=1: omp p=2
+bitonic_omp: sorting n=134217728 (p=2, seed=1, run=1)
+time_s=24.591129 status=OK 
+== n=2^27 run=1: omp p=4
+bitonic_omp: sorting n=134217728 (p=4, seed=1, run=1)
+time_s=15.772905 status=OK 
+== n=2^27 run=1: omp p=8
+bitonic_omp: sorting n=134217728 (p=8, seed=1, run=1)
+time_s=12.643933 status=OK 
+== n=2^27 run=1: omp p=16
+bitonic_omp: sorting n=134217728 (p=16, seed=1, run=1)
+time_s=12.040723 status=OK 
+== n=2^27 run=2: seq
+bitonic_seq: sorting n=134217728 (p=1, seed=1, run=2)
+time_s=48.122576 status=OK 
+== n=2^27 run=2: proc p=1
+bitonic_proc: sorting n=134217728 (p=1, seed=1, run=2)
+time_s=48.729009 status=OK 
+== n=2^27 run=2: proc p=2
+bitonic_proc: sorting n=134217728 (p=2, seed=1, run=2)
+time_s=24.366196 status=OK 
+== n=2^27 run=2: proc p=4
+bitonic_proc: sorting n=134217728 (p=4, seed=1, run=2)
+time_s=15.572875 status=OK 
+== n=2^27 run=2: proc p=8
+bitonic_proc: sorting n=134217728 (p=8, seed=1, run=2)
+time_s=12.639788 status=OK 
+== n=2^27 run=2: proc p=16
+bitonic_proc: sorting n=134217728 (p=16, seed=1, run=2)
+time_s=11.996510 status=OK 
+== n=2^27 run=2: omp p=1
+bitonic_omp: sorting n=134217728 (p=1, seed=1, run=2)
+time_s=46.243600 status=OK 
+== n=2^27 run=2: omp p=2
+bitonic_omp: sorting n=134217728 (p=2, seed=1, run=2)
+time_s=24.066248 status=OK 
+== n=2^27 run=2: omp p=4
+bitonic_omp: sorting n=134217728 (p=4, seed=1, run=2)
+time_s=15.616477 status=OK 
+== n=2^27 run=2: omp p=8
+bitonic_omp: sorting n=134217728 (p=8, seed=1, run=2)
+time_s=12.665470 status=OK 
+== n=2^27 run=2: omp p=16
+bitonic_omp: sorting n=134217728 (p=16, seed=1, run=2)
+time_s=11.969149 status=OK 
+== n=2^27 run=3: seq
+bitonic_seq: sorting n=134217728 (p=1, seed=1, run=3)
+time_s=46.104374 status=OK 
+== n=2^27 run=3: proc p=1
+bitonic_proc: sorting n=134217728 (p=1, seed=1, run=3)
+time_s=47.881109 status=OK 
+== n=2^27 run=3: proc p=2
+bitonic_proc: sorting n=134217728 (p=2, seed=1, run=3)
+time_s=24.709383 status=OK 
+== n=2^27 run=3: proc p=4
+bitonic_proc: sorting n=134217728 (p=4, seed=1, run=3)
+time_s=15.553645 status=OK 
+== n=2^27 run=3: proc p=8
+bitonic_proc: sorting n=134217728 (p=8, seed=1, run=3)
+time_s=12.497968 status=OK 
+== n=2^27 run=3: proc p=16
+bitonic_proc: sorting n=134217728 (p=16, seed=1, run=3)
+time_s=11.932898 status=OK 
+== n=2^27 run=3: omp p=1
+bitonic_omp: sorting n=134217728 (p=1, seed=1, run=3)
+time_s=46.062382 status=OK 
+== n=2^27 run=3: omp p=2
+bitonic_omp: sorting n=134217728 (p=2, seed=1, run=3)
+time_s=24.261357 status=OK 
+== n=2^27 run=3: omp p=4
+bitonic_omp: sorting n=134217728 (p=4, seed=1, run=3)
+time_s=15.480674 status=OK 
+== n=2^27 run=3: omp p=8
+bitonic_omp: sorting n=134217728 (p=8, seed=1, run=3)
+time_s=12.529381 status=OK 
+== n=2^27 run=3: omp p=16
+bitonic_omp: sorting n=134217728 (p=16, seed=1, run=3)
+time_s=11.951128 status=OK 
+koniec, nieudanych przebiegów: 0

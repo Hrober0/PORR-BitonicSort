@@ -1,34 +1,13 @@
-#define _POSIX_C_SOURCE 200809L
+/* WERYFIKACJA: sprawdzenie poprawności wyniku (patrz verify.h). */
 
-#include "bitonic_common.h"
+#include "verify.h"
+#include "bitonic.h"
 
 #include <limits.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include <time.h>
-
-/* Parametry generatora LCG. */
-#define LCG_MULTIPLIER 6364136223846793005ULL
-#define LCG_INCREMENT  1442695040888963407ULL
-
-/* Deterministyczne generowanie tablicy. */
-void gen_data(double *a, long n, int seed)
-{
-    uint64_t state;
-    long i;
-
-    if (a == NULL || n <= 0) {
-        return;
-    }
-
-    state = (uint64_t)(uint32_t)seed;
-    for (i = 0; i < n; i++) {
-        state = state * LCG_MULTIPLIER + LCG_INCREMENT;
-        a[i] = (double)(state >> 11) * 0x1p-53;
-    }
-}
 
 /* Alokacja tablicy double. */
 static int alloc_doubles(long n, double **out)
@@ -38,95 +17,6 @@ static int alloc_doubles(long n, double **out)
     }
     *out = (double *)malloc((size_t)n * sizeof(double));
     return (*out == NULL) ? -1 : 0;
-}
-
-/* Sekwencyjne sortowanie bitoniczne. */
-void bitonic_sort_seq(double *a, long n)
-{
-    long k;
-    long j;
-    long i;
-
-    if (a == NULL || n <= 1) {
-        return;
-    }
-
-    for (k = 2; k <= n; k <<= 1) {
-        for (j = k >> 1; j > 0; j >>= 1) {
-            for (i = 0; i < n; i++) {
-                long l = i ^ j;
-                if (l > i) {
-                    compare_exchange(a, i, l, bitonic_dir(i, k));
-                }
-            }
-        }
-    }
-}
-
-/* Scalanie bitoniczne ciągu bitonicznego w kierunku dir. */
-void bitonic_merge_seq(double *a, long n, bitonic_dir_t dir)
-{
-    long j;
-    long i;
-
-    if (a == NULL || n <= 1) {
-        return;
-    }
-
-    for (j = n >> 1; j > 0; j >>= 1) {
-        for (i = 0; i < n; i++) {
-            long l = i ^ j;
-            if (l > i) {
-                compare_exchange(a, i, l, dir);
-            }
-        }
-    }
-}
-
-/*
- * Compare-split dwóch posortowanych rosnąco bloków po m elementów.
- * half = BITONIC_KEEP_LOW:  do out trafia m najmniejszych elementów z mine i other,
- * half = BITONIC_KEEP_HIGH: m największych. Wynik w out jest posortowany rosnąco.
- */
-void bitonic_merge_split(const double *mine, const double *other, double *out,
-                         long m, bitonic_half_t half)
-{
-    long i;
-    long j;
-    long k;
-
-    if (half == BITONIC_KEEP_LOW) {
-        i = 0;
-        j = 0;
-        for (k = 0; k < m; k++) {
-            if (mine[i] <= other[j]) {
-                out[k] = mine[i++];
-            } else {
-                out[k] = other[j++];
-            }
-        }
-    } else {
-        i = m - 1;
-        j = m - 1;
-        for (k = m - 1; k >= 0; k--) {
-            if (mine[i] >= other[j]) {
-                out[k] = mine[i--];
-            } else {
-                out[k] = other[j--];
-            }
-        }
-    }
-}
-
-/* Czas monotoniczny w sekundach. */
-double timer_now(void)
-{
-    struct timespec ts;
-
-    if (clock_gettime(CLOCK_MONOTONIC, &ts) != 0) {
-        return 0.0;
-    }
-    return (double)ts.tv_sec + (double)ts.tv_nsec * 1e-9;
 }
 
 /* Porównanie wartości double. */
@@ -319,77 +209,38 @@ double check_residual(const double *sorted, const double *original, long n)
     return norm;
 }
 
-/* Sprawdzenie, czy plik jest pusty. */
-static int file_missing_or_empty(const char *path)
+/* Zapamiętanie referencji dla nieposortowanego a. */
+int bitonic_ref_init(bitonic_ref_t *ref, const double *a, long n)
 {
-    FILE *fp;
-    int c;
+    ref->n = n;
+    ref->copy = NULL;
+    ref->sum_bits = 0;
+    ref->xor_bits = 0;
 
-    fp = fopen(path, "r");
-    if (fp == NULL) {
-        return 1;
-    }
-    c = fgetc(fp);
-    fclose(fp);
-    return c == EOF;
-}
-
-/* Znacznik czasu UTC. */
-static void format_utc_timestamp(char *buf, size_t buflen)
-{
-    time_t now;
-    struct tm tm_utc;
-
-    now = time(NULL);
-    if (gmtime_r(&now, &tm_utc) == NULL ||
-        strftime(buf, buflen, "%Y-%m-%dT%H:%M:%S", &tm_utc) == 0) {
-        snprintf(buf, buflen, "1970-01-01T00:00:00");
-    }
-}
-
-/* Dopisanie wyniku do CSV. */
-int append_result_csv(const char *path, const char *version, long n, int p,
-                      int run, int seed, double time_s, double cauchy_norm,
-                      double residual, int ok)
-{
-    int write_header;
-    FILE *fp;
-    char timestamp[32];
-    int rc;
-
-    if (path == NULL || path[0] == '\0' || version == NULL) {
-        fprintf(stderr, "append_result_csv: missing path or version\n");
-        return -1;
-    }
-
-    write_header = file_missing_or_empty(path);
-    fp = fopen(path, "a");
-    if (fp == NULL) {
-        fprintf(stderr, "append_result_csv: cannot open %s\n", path);
-        return -1;
-    }
-
-    rc = 0;
-    if (write_header) {
-        if (fprintf(fp,
-                    "version,n,p,run,seed,time_s,cauchy_norm,residual,ok,timestamp\n") < 0) {
-            rc = -1;
+    if (n <= BITONIC_QSORT_MAX_N) {
+        if (alloc_doubles(n, &ref->copy) != 0) {
+            fprintf(stderr, "error: failed to allocate the reference copy\n");
+            return -1;
         }
+        memcpy(ref->copy, a, (size_t)n * sizeof(double));
+    } else {
+        array_checksum(a, n, &ref->sum_bits, &ref->xor_bits);
     }
+    return 0;
+}
 
-    format_utc_timestamp(timestamp, sizeof(timestamp));
-    if (rc == 0 &&
-        fprintf(fp, "%s,%ld,%d,%d,%d,%.6f,%.6e,%.6e,%d,%s\n",
-                version, n, p, run, seed, time_s, cauchy_norm, residual, ok,
-                timestamp) < 0) {
-        rc = -1;
+/* Residual posortowanego wyniku względem referencji. */
+double bitonic_ref_residual(const bitonic_ref_t *ref, const double *sorted)
+{
+    if (ref->copy != NULL) {
+        return check_residual(sorted, ref->copy, ref->n);
     }
+    return check_residual_checksum(sorted, ref->n, ref->sum_bits, ref->xor_bits);
+}
 
-    if (fclose(fp) == EOF) {
-        rc = -1;
-    }
-    if (rc != 0) {
-        fprintf(stderr, "append_result_csv: write failed for %s\n", path);
-    }
-    return rc;
+/* Zwolnienie referencji. */
+void bitonic_ref_free(bitonic_ref_t *ref)
+{
+    free(ref->copy);
+    ref->copy = NULL;
 }

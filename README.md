@@ -8,7 +8,11 @@ Zasada: **wszystko w `src/` to rozwiązanie** (kod oddawany prowadzącemu), **ws
 
 ```
 src/                 ROZWIĄZANIE
-  common/            biblioteka wspólna dla wszystkich wersji: gen_data, sortowanie, scalanie, pomiar czasu, weryfikacja, CSV
+  common/            biblioteka wspólna dla wszystkich wersji:
+    bitonic_common.h wszystkie moduły poniżej w jednym nagłówku
+    bitonic.h/.c     ALGORYTM: compare_exchange, bitonic_sort_seq, bitonic_merge_seq, bitonic_merge_split
+    verify.h/.c      WERYFIKACJA: kryterium Cauchy'ego, residual, suma kontrolna
+    run.h/.c         RAMA PROGRAMU: argumenty, gen_data, timer, raport + CSV
   seq/               wersja sekwencyjna                       (Etap 1)
   omp/               wątki – OpenMP                           (Etap 1)
   proc/              procesy – fork() + mmap                  (Etap 1)
@@ -108,4 +112,4 @@ Uwaga: jeśli któryś proces zginie w trakcie (np. `kill -9` na jednym dziecku)
 
 ## Kolejne kroki
 
-Wersje równoległe i rozproszone korzystają z `src/common/`: blok sortuje `bitonic_sort_seq`, a krok compare-split scala dwa posortowane bloki i zostawia mniejszą albo większą połowę (`bitonic_merge_seq` się do tego nie nadaje, bo wymaga ciągu bitonicznego; przykład: `merge_split` w `src/proc/bitonic_proc.c`), dane pochodzą z `gen_data` (ten sam seed daje tę samą tablicę), a czas, sprawdzenie wyniku i zapis CSV biorą się z gotowych funkcji. OpenMP i procesy różnią się tylko uruchomieniem workerów i synchronizacją.
+Gotowy szkielet `main` dla nowych wersji jest opisany w `src/common/run.h` (`seq` i `proc` korzystają bezpośrednio z pojedynczych funkcji, np. `gen_data`, `check_cauchy`, `append_result_csv`): `bitonic_parse_args` → alokacja → `gen_data` → `bitonic_ref_init` → pomiar czasu **własnego sortowania** → `bitonic_report` (weryfikacja, wypis, CSV). W pliku nowej wersji zostaje wtedy tylko to, czym się ona różni: sposób uruchomienia workerów i synchronizacja. Wersje równoległe i rozproszone używają z `bitonic.h`: `bitonic_sort_seq` do sortowania bloku oraz `bitonic_merge_split` (z `bitonic_half` / `bitonic_dir`) do kroków compare-split (`bitonic_merge_seq` się do tego nie nadaje, bo wymaga ciągu bitonicznego).

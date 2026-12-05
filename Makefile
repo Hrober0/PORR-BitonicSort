@@ -7,8 +7,9 @@ CFLAGS  := -std=c11 -O2 -Wall -Wextra -Isrc/common
 LDLIBS  := -lm
 
 BIN        := bin
-COMMON_SRC := src/common/bitonic_common.c
-COMMON_HDR := src/common/bitonic_common.h
+# bitonic = algorytm, verify = weryfikacja, run = rama programu (argumenty, dane, czas, CSV).
+COMMON_SRC := src/common/bitonic.c src/common/verify.c src/common/run.c
+COMMON_HDR := src/common/bitonic_common.h src/common/bitonic.h src/common/verify.h src/common/run.h
 COMMON     := $(COMMON_SRC) $(COMMON_HDR)
 
 .PHONY: all seq proc clean calibrate

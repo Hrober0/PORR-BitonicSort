@@ -14,7 +14,7 @@ Algorytm opiera się na takich ciągach bitonicznych, które najpierw rosną, a 
 
 ### 1.2 Schemat równoległy (wspólny dla obu wersji)
 
-W wersji równoległej stosujemy wariant blokowy: zamiast dwóch pojedynczych liczb w każdym kroku spotykają się dwa całe bloki liczb, a zamiast compare-and-swap wykonywana jest operacja compare-split. Dzięki temu wątki lub procesy synchronizują się tylko w kilku krokach compare-split, a nie w każdym z kilkuset kroków na pojedynczych liczbach, co daje większe przyspieszenie.
+W wersji równoległej stosujemy wariant blokowy: zamiast dwóch pojedynczych liczb w każdym kroku spotykają się dwa całe bloki liczb, a zamiast compare-and-swap wykonywana jest operacja compare-split. Dzięki temu wątki lub procesy synchronizują się tylko w kilku krokach compare-split, a nie w każdym z dziesiątek lub setek kroków na pojedynczych liczbach, co daje większe przyspieszenie.
 
 1. Tablicę dzielimy na p równych bloków (p też jest potęgą dwójki), po jednym na wątek lub proces.
 2. Każdy niezależnie sortuje swój blok wersją sekwencyjną.
@@ -38,11 +38,11 @@ Drugi test jest dokładniejszy, bo sprawdza zarówno kolejność, jak i to, czy 
 
 Wersja na wątkach korzysta z OpenMP. Wątki tworzy dyrektywa `#pragma omp parallel`, a do synchronizacji służy `#pragma omp barrier`. Kod tej wersji znajduje się w pliku `src/omp/bitonic_omp.c`.
 
-- **Pamięć.** Wątki działają w jednej przestrzeni adresowej procesu, dlatego tablicę alokujemy zwykłym `malloc`, wszystkie wątki widzą ją bez żadnych dodatkowych mechanizmów. Każdy wątek posiada własny alokowany przez `malloc` bufor aby tymczasowo przechować wynik lokalnej funkcji compare-split.
-- **Tworzenie wątków.** Region równoległy `#pragma omp parallel num_threads(p)` uruchamia zespół p wątków. Numer wątku (`omp_get_thread_num()`) wyznacza jego blok w tablicy oraz partnerów w kolejnych krokach compare-split. Zachowuje się to analogicznie do numeru procesu w wersji drugiej. Wywołanie `omp_set_dynamic(0)` zabrania bibliotece samodzielnego zmniejszania liczby wątków. Dodatkowo program sprawdza, czy zespół ma dokładnie p wątków, gdy tak nie jest wszystkie wątki zgodnie pomijają pracę, a przebieg jest oznaczany jako niepoprawny.
-- **Bariera.** Używamy `#pragma omp barrier` w tych samych trzech miejscach co w schemacie z punktu 1.2. Koniec regionu równoległego jest niejawną barierą, więc po wyjściu z niego wszystkie wątki na pewno skończyły pracę.
-- **Obsługa błędów.** Wątek, który przerwałby pracę przed barierą, zablokowałby pozostałe, dlatego błąd alokacji bufora jest zapisywany we wspólnej zmiennej (`#pragma omp atomic write`), a po pierwszej barierze wszystkie wątki ją odczytują i razem kończą pracę.
-- **Pomiar czasu.** Mierzony czas obejmuje uruchomienie zespołu wątków, sortowanie lokalne bloków, wszystkie kroki compare-split i zakończenie regionu równoległego. Nie obejmuje generowania danych ani sprawdzania wyniku.
+- **Pamięć.** Wątki działają w jednej przestrzeni adresowej procesu, dlatego tablicę alokujemy zwykłym `malloc` i wszystkie wątki widzą ją bez żadnych dodatkowych mechanizmów. Każdy wątek ma własny bufor, alokowany zwykłym `malloc`, w którym przechowuje wynik compare-split.
+- **Bariera.** Używamy `#pragma omp barrier` w tych samych trzech miejscach co w schemacie z punktu 1.2. Na końcu bloku `#pragma omp parallel` OpenMP automatycznie czeka na wszystkie wątki, więc program przechodzi dalej dopiero wtedy, gdy każdy wątek skończył pracę.
+- **Tworzenie wątków.** Dyrektywa `#pragma omp parallel num_threads(p)` uruchamia p wątków. Numer wątku (`omp_get_thread_num()`) wyznacza jego blok w tablicy oraz partnerów w kolejnych krokach compare-split. Działa to tak samo jak numer procesu w wersji na procesach. Wywołanie `omp_set_dynamic(0)` zabrania bibliotece samodzielnego zmniejszania liczby wątków. Dodatkowo program sprawdza, czy faktycznie uruchomiono p wątków. Jeśli tak nie jest, wszystkie wątki zgodnie pomijają pracę, a przebieg jest oznaczany jako niepoprawny.
+- **Obsługa błędów.** Wątek, który przerwałby pracę przed barierą, zablokowałby pozostałe, dlatego błąd alokacji bufora jest zapisywany we wspólnej zmiennej (`#pragma omp atomic write`), a po pierwszej barierze wszystkie wątki ją odczytują i razem kończą pracę. W takim przypadku przebieg jest oznaczany jako niepoprawny.
+- **Pomiar czasu.** Mierzony czas obejmuje uruchomienie wątków, sortowanie lokalne bloków, wszystkie kroki compare-split i oczekiwanie na zakończenie wszystkich wątków. Nie obejmuje generowania danych ani sprawdzania wyniku.
 
 <div style="page-break-after: always;"></div>
 
@@ -62,22 +62,15 @@ Wersja na procesach korzysta z mechanizmów systemowych POSIX: wspólną pamię�
 
 ### 5.1 Środowisko i metodyka
 
-- **Maszyna.** AMD Ryzen 7 7700: 8 rdzeni fizycznych, 16 wątków sprzętowych (SMT), pamięć podręczna L2 1 MB na rdzeń, wspólna L3 32 MB. System Ubuntu 24.04 w WSL2 (jądro 5.15, Windows 11), 15 GB RAM dostępnej dla WSL.
+- **Maszyna.** AMD Ryzen 7 7700: 8 rdzeni fizycznych, 16 wątków sprzętowych (SMT), pamięć podręczna L2 1 MB na rdzeń, wspólna L3 32 MB. System Ubuntu 24.04 w WSL2 (jądro 5.15, Windows 11), 15 GB pamięci RAM dostępnej dla WSL.
 - **Kompilacja.** gcc 13.3, flagi `-std=c11 -O2 -falign-functions=64 -Wall -Wextra` (dla OpenMP dodatkowo `-fopenmp`, dla procesów `-pthread`). Flaga `-falign-functions=64` sprawia, że funkcja sortująca zaczyna się w każdym programie w tym samym miejscu względem linii pamięci podręcznej. Bez niej sam układ kodu zmieniał czas tej samej funkcji o około 13%, co fałszowało przyspieszenie.
-- **Rozmiary zadania.** n = 2^10, 2^12, …, 2^26, 2^27 i 2^28 liczb typu `double`, czyli od 8 KB do 2 GB. Największe n = 2^28 to największy rozmiar, dla którego wersja sekwencyjna mieści się w limicie 2 minut (101 s; dla 2^29 czas wzrósłby do około 3,5–4 minut).
-- **Liczba wątków i procesów.** p = 1, 2, 4, 8 i 16. Wartość p = 16 odpowiada liczbie wątków sprzętowych, a p = 8 liczbie rdzeni fizycznych.
-- **Powtórzenia.** Każdy pomiar powtarzamy 10 razy dla n ≤ 2^18, 5 razy dla 2^20–2^26 i 3 razy dla 2^27 i 2^28. W tabelach podajemy medianę, bo jest odporna na pojedyncze zakłócenia od innych procesów systemu. Powtórzenia są w zewnętrznej pętli, więc chwilowe zakłócenie rozkłada się na wszystkie wersje i wartości p, a nie psuje jednej serii. Dane wejściowe są generowane z tym samym ziarnem (seed = 1), więc wszystkie wersje sortują identyczną tablicę.
-- **Przyspieszenie.** S(n, p) = T(n, 1) / T(n, p), gdzie za T(n, 1) przyjmujemy medianę czasu **wersji sekwencyjnej** (`bitonic_seq`), a nie wersji równoległej uruchomionej z p = 1. Dzięki temu przyspieszenie obejmuje także koszt samego zrównoleglenia (tworzenie wątków lub procesów, bariery). Kolumna p = 1 w tabelach pokazuje ten koszt: wartość bliska 1 oznacza, że wersja równoległa z jednym wątkiem lub procesem jest równie szybka jak sekwencyjna. Efektywność E(n, p) = S(n, p) / p.
+- **Rozmiary zadania.** n = 2^10, 2^12, …, 2^26, 2^27 i 2^28 liczb typu `double`, czyli od 8 KB do 2 GB. Rozmiar 2^28 to największy, dla którego wersja sekwencyjna mieści się w limicie 2 minut (101 s). Dla 2^29 czas wzrósłby do około 3,5–4 minut.
+- **Liczba wątków lub procesów.** p = 1, 2, 4, 8 i 16.
+- **Powtórzenia.** Każdy pomiar powtarzamy 10 razy dla n ≤ 2^18, 5 razy dla 2^20–2^26 i 3 razy dla 2^27 i 2^28. W tabelach podajemy medianę, bo jest odporna na pojedyncze zakłócenia od innych procesów systemu. Pomiary wykonujemy po kolei. Najpierw mierzymy raz wersję sekwencyjną oraz obie wersje równoległe dla każdej wartości p, a potem cały ten zestaw powtarzamy. Powtórzenia jednej wersji nie następują więc bezpośrednio po sobie, dzięki czemu chwilowe spowolnienie komputera psuje najwyżej po jednym pomiarze kilku wersji, a mediana taki pomiar odrzuca. Dane wejściowe są generowane z tym samym ziarnem (seed = 1), więc wszystkie wersje sortują identyczną tablicę.
+- **Przyspieszenie.** S(n, p) = T(n, 1) / T(n, p), gdzie za T(n, 1) przyjmujemy medianę czasu wersji sekwencyjnej (`bitonic_seq`), a nie wersji równoległej uruchomionej z p = 1. Dzięki temu przyspieszenie uwzględnia też koszt samego zrównoleglenia, czyli tworzenie wątków lub procesów i bariery. Ten koszt widać w kolumnie p = 1. Przyspieszenie bliskie 1 w tej kolumnie oznacza, że wersja równoległa uruchomiona na jednym wątku lub procesie działa podobnie szybko jak sekwencyjna. Wydajność liczymy jako E(n, p) = S(n, p) / p. Mówi ona, jaką część przyspieszenia idealnego osiągamy.
 - **Poprawność.** Wszystkie 836 przebiegów (76 sekwencyjnych, po 380 dla OpenMP i procesów) przeszło oba testy z punktu 2.
 
-Surowe wyniki, opis maszyny i logi znajdują się w katalogu `results/final-7700/` (`seq.csv`, `omp.csv`, `proc.csv`, `summary.csv` z medianą, minimum i maksimum, `machine.txt`). Pomiary wykonano poleceniami:
-
-```bash
-SIZES="10 12 14 16 18" PROCS="1 2 4 8 16" RUNS=10 bash tools/bench.sh
-SIZES="20 22 24 26"    PROCS="1 2 4 8 16" RUNS=5  bash tools/bench.sh
-SIZES="27 28"          PROCS="1 2 4 8 16" RUNS=3  bash tools/bench.sh
-python3 tools/plot.py results
-```
+<div style="page-break-after: always;"></div>
 
 ### 5.2 Tabele przyspieszeń
 
@@ -85,35 +78,35 @@ W każdej komórce: mediana czasu, a w nawiasie przyspieszenie S(n, p). Kolumna 
 
 **Tabela 1.** Wersja na wątkach (OpenMP).
 
-| n | jedn. | T_seq | p = 1 | p = 2 | p = 4 | p = 8 | p = 16 |
-|---|---|---|---|---|---|---|---|
-| 2^10 | ms | 0.070 | 0.071 (**0.99**) | 0.105 (**0.66**) | 0.219 (**0.32**) | 0.521 (**0.13**) | 3.81 (**0.02**) |
-| 2^12 | ms | 0.356 | 0.335 (**1.06**) | 0.293 (**1.22**) | 0.303 (**1.18**) | 0.627 (**0.57**) | 4.03 (**0.09**) |
-| 2^14 | ms | 1.80 | 1.78 (**1.01**) | 0.966 (**1.86**) | 0.665 (**2.71**) | 0.764 (**2.36**) | 4.80 (**0.38**) |
-| 2^16 | ms | 8.81 | 8.58 (**1.03**) | 4.31 (**2.04**) | 2.49 (**3.53**) | 1.86 (**4.73**) | 4.15 (**2.12**) |
-| 2^18 | ms | 40.6 | 40.4 (**1.00**) | 20.1 (**2.02**) | 10.4 (**3.91**) | 7.18 (**5.66**) | 6.89 (**5.89**) |
-| 2^20 | ms | 192.9 | 190.0 (**1.01**) | 92.0 (**2.10**) | 46.0 (**4.19**) | 32.6 (**5.92**) | 27.3 (**7.08**) |
-| 2^22 | ms | 948.4 | 940.4 (**1.01**) | 460.4 (**2.06**) | 253.3 (**3.74**) | 141.4 (**6.71**) | 120.3 (**7.88**) |
-| 2^24 | s | 4.60 | 4.55 (**1.01**) | 2.39 (**1.93**) | 1.44 (**3.19**) | 1.17 (**3.93**) | 1.08 (**4.26**) |
-| 2^26 | s | 20.9 | 20.8 (**1.00**) | 11.0 (**1.90**) | 6.95 (**3.01**) | 5.57 (**3.75**) | 5.28 (**3.96**) |
-| 2^27 | s | 45.1 | 45.2 (**1.00**) | 23.8 (**1.90**) | 14.9 (**3.02**) | 12.2 (**3.70**) | 11.6 (**3.88**) |
-| 2^28 | s | 101.1 | 101.2 (**1.00**) | 52.2 (**1.94**) | 32.7 (**3.09**) | 27.4 (**3.69**) | 25.2 (**4.01**) |
+| n    | jedn. | T_seq | p = 1            | p = 2            | p = 4            | p = 8            | p = 16           |
+| ---- | ----- | ----- | ---------------- | ---------------- | ---------------- | ---------------- | ---------------- |
+| 2^10 | ms    | 0.070 | 0.071 (**0.99**) | 0.105 (**0.66**) | 0.219 (**0.32**) | 0.521 (**0.13**) | 3.81 (**0.02**)  |
+| 2^12 | ms    | 0.356 | 0.335 (**1.06**) | 0.293 (**1.22**) | 0.303 (**1.18**) | 0.627 (**0.57**) | 4.03 (**0.09**)  |
+| 2^14 | ms    | 1.80  | 1.78 (**1.01**)  | 0.966 (**1.86**) | 0.665 (**2.71**) | 0.764 (**2.36**) | 4.80 (**0.38**)  |
+| 2^16 | ms    | 8.81  | 8.58 (**1.03**)  | 4.31 (**2.04**)  | 2.49 (**3.53**)  | 1.86 (**4.73**)  | 4.15 (**2.12**)  |
+| 2^18 | ms    | 40.6  | 40.4 (**1.00**)  | 20.1 (**2.02**)  | 10.4 (**3.91**)  | 7.18 (**5.66**)  | 6.89 (**5.89**)  |
+| 2^20 | ms    | 192.9 | 190.0 (**1.01**) | 92.0 (**2.10**)  | 46.0 (**4.19**)  | 32.6 (**5.92**)  | 27.3 (**7.08**)  |
+| 2^22 | ms    | 948.4 | 940.4 (**1.01**) | 460.4 (**2.06**) | 253.3 (**3.74**) | 141.4 (**6.71**) | 120.3 (**7.88**) |
+| 2^24 | s     | 4.60  | 4.55 (**1.01**)  | 2.39 (**1.93**)  | 1.44 (**3.19**)  | 1.17 (**3.93**)  | 1.08 (**4.26**)  |
+| 2^26 | s     | 20.9  | 20.8 (**1.00**)  | 11.0 (**1.90**)  | 6.95 (**3.01**)  | 5.57 (**3.75**)  | 5.28 (**3.96**)  |
+| 2^27 | s     | 45.1  | 45.2 (**1.00**)  | 23.8 (**1.90**)  | 14.9 (**3.02**)  | 12.2 (**3.70**)  | 11.6 (**3.88**)  |
+| 2^28 | s     | 101.1 | 101.2 (**1.00**) | 52.2 (**1.94**)  | 32.7 (**3.09**)  | 27.4 (**3.69**)  | 25.2 (**4.01**)  |
 
 **Tabela 2.** Wersja na procesach (`fork` + pamięć współdzielona).
 
-| n | jedn. | T_seq | p = 1 | p = 2 | p = 4 | p = 8 | p = 16 |
-|---|---|---|---|---|---|---|---|
-| 2^10 | ms | 0.070 | 0.069 (**1.01**) | 0.246 (**0.28**) | 0.552 (**0.13**) | 1.72 (**0.04**) | 4.98 (**0.01**) |
-| 2^12 | ms | 0.356 | 0.342 (**1.04**) | 0.353 (**1.01**) | 0.646 (**0.55**) | 1.65 (**0.22**) | 4.74 (**0.07**) |
-| 2^14 | ms | 1.80 | 1.87 (**0.96**) | 1.24 (**1.46**) | 1.10 (**1.63**) | 2.03 (**0.89**) | 4.99 (**0.36**) |
-| 2^16 | ms | 8.81 | 8.63 (**1.02**) | 4.57 (**1.93**) | 2.92 (**3.02**) | 3.15 (**2.80**) | 5.60 (**1.57**) |
-| 2^18 | ms | 40.6 | 40.7 (**1.00**) | 20.2 (**2.01**) | 10.8 (**3.77**) | 8.54 (**4.75**) | 9.39 (**4.32**) |
-| 2^20 | ms | 192.9 | 189.3 (**1.02**) | 93.3 (**2.07**) | 47.0 (**4.11**) | 31.6 (**6.10**) | 22.6 (**8.53**) |
-| 2^22 | ms | 948.4 | 971.5 (**0.98**) | 483.0 (**1.96**) | 248.1 (**3.82**) | 146.1 (**6.49**) | 110.8 (**8.56**) |
-| 2^24 | s | 4.60 | 4.69 (**0.98**) | 2.51 (**1.83**) | 1.58 (**2.92**) | 1.17 (**3.94**) | 1.04 (**4.41**) |
-| 2^26 | s | 20.9 | 21.6 (**0.97**) | 11.4 (**1.83**) | 7.15 (**2.92**) | 5.78 (**3.62**) | 5.37 (**3.89**) |
-| 2^27 | s | 45.1 | 45.9 (**0.98**) | 24.1 (**1.87**) | 15.3 (**2.95**) | 12.3 (**3.66**) | 11.7 (**3.87**) |
-| 2^28 | s | 101.1 | 102.7 (**0.98**) | 53.2 (**1.90**) | 33.4 (**3.02**) | 26.9 (**3.76**) | 25.5 (**3.96**) |
+| n    | jedn. | T_seq | p = 1            | p = 2            | p = 4            | p = 8            | p = 16           |
+| ---- | ----- | ----- | ---------------- | ---------------- | ---------------- | ---------------- | ---------------- |
+| 2^10 | ms    | 0.070 | 0.069 (**1.01**) | 0.246 (**0.28**) | 0.552 (**0.13**) | 1.72 (**0.04**)  | 4.98 (**0.01**)  |
+| 2^12 | ms    | 0.356 | 0.342 (**1.04**) | 0.353 (**1.01**) | 0.646 (**0.55**) | 1.65 (**0.22**)  | 4.74 (**0.07**)  |
+| 2^14 | ms    | 1.80  | 1.87 (**0.96**)  | 1.24 (**1.46**)  | 1.10 (**1.63**)  | 2.03 (**0.89**)  | 4.99 (**0.36**)  |
+| 2^16 | ms    | 8.81  | 8.63 (**1.02**)  | 4.57 (**1.93**)  | 2.92 (**3.02**)  | 3.15 (**2.80**)  | 5.60 (**1.57**)  |
+| 2^18 | ms    | 40.6  | 40.7 (**1.00**)  | 20.2 (**2.01**)  | 10.8 (**3.77**)  | 8.54 (**4.75**)  | 9.39 (**4.32**)  |
+| 2^20 | ms    | 192.9 | 189.3 (**1.02**) | 93.3 (**2.07**)  | 47.0 (**4.11**)  | 31.6 (**6.10**)  | 22.6 (**8.53**)  |
+| 2^22 | ms    | 948.4 | 971.5 (**0.98**) | 483.0 (**1.96**) | 248.1 (**3.82**) | 146.1 (**6.49**) | 110.8 (**8.56**) |
+| 2^24 | s     | 4.60  | 4.69 (**0.98**)  | 2.51 (**1.83**)  | 1.58 (**2.92**)  | 1.17 (**3.94**)  | 1.04 (**4.41**)  |
+| 2^26 | s     | 20.9  | 21.6 (**0.97**)  | 11.4 (**1.83**)  | 7.15 (**2.92**)  | 5.78 (**3.62**)  | 5.37 (**3.89**)  |
+| 2^27 | s     | 45.1  | 45.9 (**0.98**)  | 24.1 (**1.87**)  | 15.3 (**2.95**)  | 12.3 (**3.66**)  | 11.7 (**3.87**)  |
+| 2^28 | s     | 101.1 | 102.7 (**0.98**) | 53.2 (**1.90**)  | 33.4 (**3.02**)  | 26.9 (**3.76**)  | 25.5 (**3.96**)  |
 
 Efektywność E(n, p), minimum i maksimum czasu z powtórzeń znajdują się w pliku `results/final-7700/summary.csv`.
 

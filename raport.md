@@ -74,7 +74,7 @@ Wersja na procesach korzysta z mechanizmów systemowych POSIX: wspólną pamię�
 
 ### 5.2 Tabele przyspieszeń
 
-W każdej komórce: mediana czasu, a w nawiasie przyspieszenie S(n, p). Kolumna „jedn.” podaje jednostkę czasu w danym wierszu.
+Kolumna `T_seq` zawiera medianę czasu wersji sekwencyjnej. Kolumny od p = 1 do p = 16 zawierają medianę czasu wersji równoległej, a w nawiasie przyspieszenie S(n, p). Kolumna `jedn.` podaje jednostkę czasu w danym wierszu.
 
 **Tabela 1.** Wersja na wątkach (OpenMP).
 
@@ -108,19 +108,19 @@ W każdej komórce: mediana czasu, a w nawiasie przyspieszenie S(n, p). Kolumna 
 | 2^27 | s     | 45.1  | 45.9 (**0.98**)  | 24.1 (**1.87**)  | 15.3 (**2.95**)  | 12.3 (**3.66**)  | 11.7 (**3.87**)  |
 | 2^28 | s     | 101.1 | 102.7 (**0.98**) | 53.2 (**1.90**)  | 33.4 (**3.02**)  | 26.9 (**3.76**)  | 25.5 (**3.96**)  |
 
-Efektywność E(n, p), minimum i maksimum czasu z powtórzeń znajdują się w pliku `results/final-7700/summary.csv`.
+<div style="page-break-after: always;"></div>
 
 ### 5.3 Wykresy
 
-**Rysunek 1.** Przyspieszenie S(n, p) w funkcji liczby wątków lub procesów p dla czterech reprezentatywnych rozmiarów zadania. Krzywe dla n = 2^24, 2^26 i 2^27 prawie pokrywają się z krzywą dla 2^28, a krzywa dla 2^22 z krzywą dla 2^20, dlatego dla czytelności ich nie powtarzamy (wartości są w tabelach 1 i 2). Linia przerywana oznacza przyspieszenie idealne S = p.
+**Rysunek 1.** Przyspieszenie S(n, p) w funkcji liczby wątków lub procesów p dla czterech reprezentatywnych rozmiarów zadania. Linia przerywana oznacza przyspieszenie idealne S = p.
 
-![Przyspieszenie S(n, p) dla OpenMP i procesów](results/final-7700/plots/speedup_report.png)
+<img src="results/final-7700/plots/speedup_report.png" alt="Przyspieszenie S(n, p) dla OpenMP i procesów" style="width: 94%; display: block; margin: 0 auto;">
 
-**Rysunek 2.** Przyspieszenie i efektywność wersji na wątkach (OpenMP), osobna krzywa dla każdego n.
+**Rysunek 2.** Przyspieszenie i wydajność wersji na wątkach (OpenMP), osobna krzywa dla każdego n.
 
 ![OpenMP: S(p) i E(p) dla wszystkich n](results/final-7700/plots/omp_speedup.png)
 
-**Rysunek 3.** Przyspieszenie i efektywność wersji na procesach, osobna krzywa dla każdego n.
+**Rysunek 3.** Przyspieszenie i wydajność wersji na procesach, osobna krzywa dla każdego n.
 
 ![Procesy: S(p) i E(p) dla wszystkich n](results/final-7700/plots/proc_speedup.png)
 

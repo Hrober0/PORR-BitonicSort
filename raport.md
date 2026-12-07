@@ -36,7 +36,13 @@ Drugi test jest dokładniejszy, bo sprawdza zarówno kolejność, jak i to, czy 
 
 ## 3. Wersja równoległa 1 – wątki (OpenMP)
 
-TODO: ...
+Wersja na wątkach korzysta z OpenMP. Wątki tworzy dyrektywa `#pragma omp parallel`, a do synchronizacji służy `#pragma omp barrier`. Kod tej wersji znajduje się w pliku `src/omp/bitonic_omp.c`.
+
+- **Pamięć.** Wątki działają w jednej przestrzeni adresowej procesu, dlatego tablicę alokujemy zwykłym `malloc`, wszystkie wątki widzą ją bez żadnych dodatkowych mechanizmów. Każdy wątek posiada własny alokowany przez `malloc` bufor aby tymczasowo przechować wynik lokalnej funkcji compare-split.
+- **Tworzenie wątków.** Region równoległy `#pragma omp parallel num_threads(p)` uruchamia zespół p wątków. Numer wątku (`omp_get_thread_num()`) wyznacza jego blok w tablicy oraz partnerów w kolejnych krokach compare-split. Zachowuje się to analogicznie do numeru procesu w wersji drugiej. Wywołanie `omp_set_dynamic(0)` zabrania bibliotece samodzielnego zmniejszania liczby wątków. Dodatkowo program sprawdza, czy zespół ma dokładnie p wątków, gdy tak nie jest wszystkie wątki zgodnie pomijają pracę, a przebieg jest oznaczany jako niepoprawny.
+- **Bariera.** Używamy `#pragma omp barrier` w tych samych trzech miejscach co w schemacie z punktu 1.2. Koniec regionu równoległego jest niejawną barierą, więc po wyjściu z niego wszystkie wątki na pewno skończyły pracę.
+- **Obsługa błędów.** Wątek, który przerwałby pracę przed barierą, zablokowałby pozostałe, dlatego błąd alokacji bufora jest zapisywany we wspólnej zmiennej (`#pragma omp atomic write`), a po pierwszej barierze wszystkie wątki ją odczytują i razem kończą pracę.
+- **Pomiar czasu.** Mierzony czas obejmuje uruchomienie zespołu wątków, sortowanie lokalne bloków, wszystkie kroki compare-split i zakończenie regionu równoległego. Nie obejmuje generowania danych ani sprawdzania wyniku.
 
 <div style="page-break-after: always;"></div>
 
@@ -56,32 +62,95 @@ Wersja na procesach korzysta z mechanizmów systemowych POSIX: wspólną pamię�
 
 ### 5.1 Środowisko i metodyka
 
-TODO: maszyna (CPU, rdzenie fizyczne / logiczne, RAM, system), gcc i flagi – z `results/machine.txt`.
+- **Maszyna.** AMD Ryzen 7 7700: 8 rdzeni fizycznych, 16 wątków sprzętowych (SMT), pamięć podręczna L2 1 MB na rdzeń, wspólna L3 32 MB. System Ubuntu 24.04 w WSL2 (jądro 5.15, Windows 11), 15 GB RAM dostępnej dla WSL.
+- **Kompilacja.** gcc 13.3, flagi `-std=c11 -O2 -falign-functions=64 -Wall -Wextra` (dla OpenMP dodatkowo `-fopenmp`, dla procesów `-pthread`). Flaga `-falign-functions=64` sprawia, że funkcja sortująca zaczyna się w każdym programie w tym samym miejscu względem linii pamięci podręcznej. Bez niej sam układ kodu zmieniał czas tej samej funkcji o około 13%, co fałszowało przyspieszenie.
+- **Rozmiary zadania.** n = 2^10, 2^12, …, 2^26, 2^27 i 2^28 liczb typu `double`, czyli od 8 KB do 2 GB. Największe n = 2^28 to największy rozmiar, dla którego wersja sekwencyjna mieści się w limicie 2 minut (101 s; dla 2^29 czas wzrósłby do około 3,5–4 minut).
+- **Liczba wątków i procesów.** p = 1, 2, 4, 8 i 16. Wartość p = 16 odpowiada liczbie wątków sprzętowych, a p = 8 liczbie rdzeni fizycznych.
+- **Powtórzenia.** Każdy pomiar powtarzamy 10 razy dla n ≤ 2^18, 5 razy dla 2^20–2^26 i 3 razy dla 2^27 i 2^28. W tabelach podajemy medianę, bo jest odporna na pojedyncze zakłócenia od innych procesów systemu. Powtórzenia są w zewnętrznej pętli, więc chwilowe zakłócenie rozkłada się na wszystkie wersje i wartości p, a nie psuje jednej serii. Dane wejściowe są generowane z tym samym ziarnem (seed = 1), więc wszystkie wersje sortują identyczną tablicę.
+- **Przyspieszenie.** S(n, p) = T(n, 1) / T(n, p), gdzie za T(n, 1) przyjmujemy medianę czasu **wersji sekwencyjnej** (`bitonic_seq`), a nie wersji równoległej uruchomionej z p = 1. Dzięki temu przyspieszenie obejmuje także koszt samego zrównoleglenia (tworzenie wątków lub procesów, bariery). Kolumna p = 1 w tabelach pokazuje ten koszt: wartość bliska 1 oznacza, że wersja równoległa z jednym wątkiem lub procesem jest równie szybka jak sekwencyjna. Efektywność E(n, p) = S(n, p) / p.
+- **Poprawność.** Wszystkie 836 przebiegów (76 sekwencyjnych, po 380 dla OpenMP i procesów) przeszło oba testy z punktu 2.
 
-TODO: rozmiary n = 2^20, 2^22, 2^24, 2^26, 2^27 (seq ≈ 2 min), liczby p = 1, 2, 4, 8, 16, liczba powtórzeń, mediana. pewnie trzeba dodać testy dla małych n
+Surowe wyniki, opis maszyny i logi znajdują się w katalogu `results/final-7700/` (`seq.csv`, `omp.csv`, `proc.csv`, `summary.csv` z medianą, minimum i maksimum, `machine.txt`). Pomiary wykonano poleceniami:
 
-TODO: definicja przyspieszenia S(n, p) = T(n, 1) / T(n, p) (napisać, czy T(n, 1) to wersja sekwencyjna, czy p = 1).
+```bash
+SIZES="10 12 14 16 18" PROCS="1 2 4 8 16" RUNS=10 bash tools/bench.sh
+SIZES="20 22 24 26"    PROCS="1 2 4 8 16" RUNS=5  bash tools/bench.sh
+SIZES="27 28"          PROCS="1 2 4 8 16" RUNS=3  bash tools/bench.sh
+python3 tools/plot.py results
+```
 
 ### 5.2 Tabele przyspieszeń
 
-TODO: tabela czasów i S(n, p) – OpenMP.
+W każdej komórce: mediana czasu, a w nawiasie przyspieszenie S(n, p). Kolumna „jedn.” podaje jednostkę czasu w danym wierszu.
 
-TODO: tabela czasów i S(n, p) – procesy.
+**Tabela 1.** Wersja na wątkach (OpenMP).
+
+| n | jedn. | T_seq | p = 1 | p = 2 | p = 4 | p = 8 | p = 16 |
+|---|---|---|---|---|---|---|---|
+| 2^10 | ms | 0.070 | 0.071 (**0.99**) | 0.105 (**0.66**) | 0.219 (**0.32**) | 0.521 (**0.13**) | 3.81 (**0.02**) |
+| 2^12 | ms | 0.356 | 0.335 (**1.06**) | 0.293 (**1.22**) | 0.303 (**1.18**) | 0.627 (**0.57**) | 4.03 (**0.09**) |
+| 2^14 | ms | 1.80 | 1.78 (**1.01**) | 0.966 (**1.86**) | 0.665 (**2.71**) | 0.764 (**2.36**) | 4.80 (**0.38**) |
+| 2^16 | ms | 8.81 | 8.58 (**1.03**) | 4.31 (**2.04**) | 2.49 (**3.53**) | 1.86 (**4.73**) | 4.15 (**2.12**) |
+| 2^18 | ms | 40.6 | 40.4 (**1.00**) | 20.1 (**2.02**) | 10.4 (**3.91**) | 7.18 (**5.66**) | 6.89 (**5.89**) |
+| 2^20 | ms | 192.9 | 190.0 (**1.01**) | 92.0 (**2.10**) | 46.0 (**4.19**) | 32.6 (**5.92**) | 27.3 (**7.08**) |
+| 2^22 | ms | 948.4 | 940.4 (**1.01**) | 460.4 (**2.06**) | 253.3 (**3.74**) | 141.4 (**6.71**) | 120.3 (**7.88**) |
+| 2^24 | s | 4.60 | 4.55 (**1.01**) | 2.39 (**1.93**) | 1.44 (**3.19**) | 1.17 (**3.93**) | 1.08 (**4.26**) |
+| 2^26 | s | 20.9 | 20.8 (**1.00**) | 11.0 (**1.90**) | 6.95 (**3.01**) | 5.57 (**3.75**) | 5.28 (**3.96**) |
+| 2^27 | s | 45.1 | 45.2 (**1.00**) | 23.8 (**1.90**) | 14.9 (**3.02**) | 12.2 (**3.70**) | 11.6 (**3.88**) |
+| 2^28 | s | 101.1 | 101.2 (**1.00**) | 52.2 (**1.94**) | 32.7 (**3.09**) | 27.4 (**3.69**) | 25.2 (**4.01**) |
+
+**Tabela 2.** Wersja na procesach (`fork` + pamięć współdzielona).
+
+| n | jedn. | T_seq | p = 1 | p = 2 | p = 4 | p = 8 | p = 16 |
+|---|---|---|---|---|---|---|---|
+| 2^10 | ms | 0.070 | 0.069 (**1.01**) | 0.246 (**0.28**) | 0.552 (**0.13**) | 1.72 (**0.04**) | 4.98 (**0.01**) |
+| 2^12 | ms | 0.356 | 0.342 (**1.04**) | 0.353 (**1.01**) | 0.646 (**0.55**) | 1.65 (**0.22**) | 4.74 (**0.07**) |
+| 2^14 | ms | 1.80 | 1.87 (**0.96**) | 1.24 (**1.46**) | 1.10 (**1.63**) | 2.03 (**0.89**) | 4.99 (**0.36**) |
+| 2^16 | ms | 8.81 | 8.63 (**1.02**) | 4.57 (**1.93**) | 2.92 (**3.02**) | 3.15 (**2.80**) | 5.60 (**1.57**) |
+| 2^18 | ms | 40.6 | 40.7 (**1.00**) | 20.2 (**2.01**) | 10.8 (**3.77**) | 8.54 (**4.75**) | 9.39 (**4.32**) |
+| 2^20 | ms | 192.9 | 189.3 (**1.02**) | 93.3 (**2.07**) | 47.0 (**4.11**) | 31.6 (**6.10**) | 22.6 (**8.53**) |
+| 2^22 | ms | 948.4 | 971.5 (**0.98**) | 483.0 (**1.96**) | 248.1 (**3.82**) | 146.1 (**6.49**) | 110.8 (**8.56**) |
+| 2^24 | s | 4.60 | 4.69 (**0.98**) | 2.51 (**1.83**) | 1.58 (**2.92**) | 1.17 (**3.94**) | 1.04 (**4.41**) |
+| 2^26 | s | 20.9 | 21.6 (**0.97**) | 11.4 (**1.83**) | 7.15 (**2.92**) | 5.78 (**3.62**) | 5.37 (**3.89**) |
+| 2^27 | s | 45.1 | 45.9 (**0.98**) | 24.1 (**1.87**) | 15.3 (**2.95**) | 12.3 (**3.66**) | 11.7 (**3.87**) |
+| 2^28 | s | 101.1 | 102.7 (**0.98**) | 53.2 (**1.90**) | 33.4 (**3.02**) | 26.9 (**3.76**) | 25.5 (**3.96**) |
+
+Efektywność E(n, p), minimum i maksimum czasu z powtórzeń znajdują się w pliku `results/final-7700/summary.csv`.
 
 ### 5.3 Wykresy
 
-TODO: wykres S w funkcji p, osobna krzywa dla każdego n – OpenMP.
+**Rysunek 1.** Przyspieszenie S(n, p) w funkcji liczby wątków lub procesów p dla czterech reprezentatywnych rozmiarów zadania. Krzywe dla n = 2^24, 2^26 i 2^27 prawie pokrywają się z krzywą dla 2^28, a krzywa dla 2^22 z krzywą dla 2^20, dlatego dla czytelności ich nie powtarzamy (wartości są w tabelach 1 i 2). Linia przerywana oznacza przyspieszenie idealne S = p.
 
-TODO: wykres S w funkcji p, osobna krzywa dla każdego n – procesy.
+![Przyspieszenie S(n, p) dla OpenMP i procesów](results/final-7700/plots/speedup_report.png)
+
+**Rysunek 2.** Przyspieszenie i efektywność wersji na wątkach (OpenMP), osobna krzywa dla każdego n.
+
+![OpenMP: S(p) i E(p) dla wszystkich n](results/final-7700/plots/omp_speedup.png)
+
+**Rysunek 3.** Przyspieszenie i efektywność wersji na procesach, osobna krzywa dla każdego n.
+
+![Procesy: S(p) i E(p) dla wszystkich n](results/final-7700/plots/proc_speedup.png)
 
 <div style="page-break-after: always;"></div>
 
 ## 6. Wnioski
 
-TODO: jakie przyspieszenie osiągamy dla dużego n i dlaczego nie rośnie liniowo z p (np. przepustowość pamięci, liczba rdzeni).
+**Duże zadania (n ≥ 2^24, od 128 MB).** Obie wersje osiągają przyspieszenie około 1,9 dla p = 2, około 3 dla p = 4, około 3,7 dla p = 8 i około 4 dla p = 16 (dla n = 2^28 czas spada ze 101 s do 25 s). Przyspieszenie nie rośnie liniowo z p z dwóch powodów:
 
-TODO: małe n – narzut tworzenia wątków / procesów.
+- **Przepustowość pamięci.** Tablica jest wielokrotnie większa niż pamięć podręczna L3 (32 MB), a sortowanie bitoniczne wykonuje około log²n / 2 przejść po całej tablicy, w każdym tylko jedno porównanie na element. Program jest więc ograniczony szybkością pamięci RAM, a nie mocą obliczeniową rdzeni. Wszystkie rdzenie korzystają z tego samego kontrolera pamięci, więc kolejne wątki lub procesy coraz mniej przyspieszają obliczenia. Widać to już przy p = 4 (E ≈ 0,75).
+- **Liczba rdzeni.** Procesor ma 8 rdzeni fizycznych. Przy p = 16 dwa wątki lub procesy dzielą jeden rdzeń (SMT), co przy programie ograniczonym pamięcią prawie nic nie daje: przejście z p = 8 na p = 16 skraca czas tylko o 5–11%.
 
-TODO: porównanie OpenMP vs procesy.
+Dodatkowo każdy krok compare-split (dla p = 16 jest ich 10) to scalanie i kopiowanie całej tablicy oraz dwie bariery, więc te kroki również są ograniczone przepustowością pamięci.
 
-TODO: krótkie podsumowanie.
+**Średnie zadania (n = 2^18–2^22, od 2 MB do 32 MB).** Tutaj przyspieszenie jest najwyższe: do 7,1–7,9 (OpenMP) i 8,5 (procesy) przy p = 16. Cała tablica mieści się w pamięci podręcznej L3, więc rdzenie nie czekają na pamięć RAM, a dodatkowe wątki sprzętowe przy p = 16 jeszcze pomagają. Dla n = 2^20 i p = 2 lub 4 przyspieszenie jest nawet nieco większe niż p (E ≈ 1,03–1,05). To nie jest błąd: wariant blokowy wykonuje mniej pracy niż sieć bitoniczna w wersji sekwencyjnej, bo bloki n/p sortuje siecią bitoniczną (log²(n/p) / 2 przejść zamiast log²n / 2), a kolejne etapy zastępuje liniowym scalaniem compare-split. Na przykład dla n = 2^20 i p = 4 sortowanie bloków to 171 przejść po tablicy plus 3 kroki compare-split, zamiast 210 przejść w wersji sekwencyjnej.
+
+**Małe zadania (n ≤ 2^16, do 512 KB).** Tutaj zrównoleglenie się nie opłaca albo opłaca się tylko dla małego p. Sortowanie 2^10 liczb trwa 0,07 ms, czyli mniej niż samo uruchomienie wątków lub procesów. Utworzenie 16 wątków i synchronizacja ich barierami kosztuje około 4 ms, a utworzenie 15 procesów funkcją `fork` około 5 ms. Dlatego dla n = 2^10 każda wersja równoległa z p ≥ 2 jest wolniejsza od sekwencyjnej (S < 1). Zrównoleglenie zaczyna się opłacać od n = 2^12 (OpenMP, p = 2–4) i od n = 2^14 (procesy), a p = 16 jest lepsze od p = 8 dopiero od n = 2^18 (OpenMP) i n = 2^20 (procesy). Dla każdego n istnieje więc optymalna liczba wątków lub procesów, która rośnie wraz z n.
+
+**OpenMP a procesy.** Dla dużych n obie wersje są praktycznie tak samo szybkie (różnice do 3%, w granicach rozrzutu pomiarów), bo wykonują ten sam kod sortowania i są ograniczone tą samą przepustowością pamięci. Różnice widać w dwóch miejscach:
+
+- **Narzut uruchomienia.** Utworzenie procesu funkcją `fork` jest droższe niż uruchomienie wątku, bo system musi skopiować tablice stron procesu. Dla n ≤ 2^18 wersja na wątkach jest dlatego wyraźnie szybsza (np. dla n = 2^16 i p = 8: 1,86 ms wobec 3,15 ms).
+- **Pamięć współdzielona.** Wersja na procesach z p = 1 jest dla dużych n o około 2–3% wolniejsza od sekwencyjnej, a wersja OpenMP nie. Najpewniej wynika to z tego, że w tym systemie tablica z `malloc` korzysta z dużych stron pamięci (transparent huge pages, 2 MB), a obszar z `mmap(MAP_SHARED | MAP_ANONYMOUS)` nie (`shmem_enabled = never`). Przy małych stronach (4 KB) procesor częściej nie znajduje adresu w buforze TLB.
+
+Dla n = 2^20–2^22 i p = 16 procesy wypadły nieco lepiej (8,5 wobec 7,1–7,9), ale przedziały min–max obu wersji częściowo się pokrywają.
+
+**Podsumowanie.** Obie wersje równoległe dają poprawne wyniki dla wszystkich rozmiarów i liczby wątków lub procesów. Dla największego zadania (2^28 liczb, 2 GB) skracają czas sortowania z 101 s do około 25 s (S ≈ 4). Większe przyspieszenie na tej maszynie ogranicza przepustowość pamięci RAM, a nie sam algorytm, co pokazują wyniki dla tablic mieszczących się w pamięci podręcznej (S ≈ 8,5 przy p = 16). Wybór między wątkami a procesami ma znaczenie tylko dla małych zadań, gdzie wątki mają mniejszy narzut uruchomienia. Wątki są też prostsze w użyciu, bo nie wymagają osobnej pamięci współdzielonej ani bariery między procesami.

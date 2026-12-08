@@ -8,9 +8,12 @@
 
 Sortowanie bitoniczne to algorytm sortowania o złożoności O(n log² n). Ponieważ algorytm wielokrotnie dzieli ciąg na połowy, liczba elementów musi być potęgą dwójki. Jego dużą zaletą jest to, że wiele porównań jest od siebie niezależnych i można je wykonywać jednocześnie, dlatego dobrze nadaje się do zrównoleglenia.
 
-Algorytm opiera się na takich ciągach bitonicznych, które najpierw rosną, a potem maleją. Ciąg bitoniczny można łatwo posortować. Porównujemy każdy element z elementem odległym o połowę długości ciągu i jeśli stoją w złej kolejności, zamieniamy je miejscami (compare-and-swap). Następnie powtarzamy tę operację, za każdym razem zmniejszając odległość o połowę, aż do 1.
+Algorytm opiera się na łączeniu ciągów bitonicznych, które kolejno rosną, a potem maleją. Ciąg bitoniczny to taki ciąg który albo tylko rośnie albo tylko malej. Zaletą ułożenia takich ciagów bitonicznych rosnąco, malejąco, rosnąco, malejnąco itd. jest możliwość łatwego ich posortowania.
+Porównujemy każdy element z elementem odległym o połowę długości ciągu i jeśli stoją w złej kolejności, zamieniamy je miejscami (compare-and-swap). Tą operację powtarzamy dla pierwszej połowy ciągu. Dla ciągu $a_0, a_1, \ldots, a_{n-1}$ o długości $n$ wykonujemy porównania par $(a_i,\, a_{i + n/2})$ dla każdego $i \in \{0, 1, \ldots, \tfrac{n}{2} - 1\}$; jeśli $a_i > a_{i + n/2}$, elementy zamieniamy miejscami.
 
-Żeby posortować dowolne dane, algorytm łączy coraz dłuższe posortowane fragmenty. Fragment rosnący, a za nim malejący, tworzą razem ciąg bitoniczny, który można posortować opisaną wyżej metodą. Dlatego algorytm najpierw sortuje pary elementów na przemian rosnąco i malejąco, a następnie scala sąsiednie fragmenty w dwukrotnie dłuższe (pary w czwórki, czwórki w ósemki). Nowe fragmenty też są na przemian rosnące i malejące, a tylko ostatni, obejmujący całą tablicę, jest posortowany rosnąco. W naszej implementacji robimy to iteracyjnie, za pomocą trzech zagnieżdżonych pętli, a nie rekurencyjnie.
+Żeby posortować dowolne dane, algorytm łączy ciągi bitoniczne w coraz dłuższe ciągi bitoniczne. Dlatego algorytm najpierw sortuje pary elementów na przemian rosnąco i malejąco, a następnie scala sąsiednie fragmenty w dwukrotnie dłuższe (pary w czwórki, czwórki w ósemki). Nowe fragmenty też są na przemian rosnące i malejące. KOńcowy ciąg obejmujący całą tablicę i jest posortowany rosnąco.
+
+Algorytm typowo imlementje się rekuręcyjnie, ale w naszej implementacji robimy to iteracyjnie, za pomocą trzech zagnieżdżonych pętli.
 
 ### 1.2 Schemat równoległy (wspólny dla obu wersji)
 
